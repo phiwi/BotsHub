@@ -118,8 +118,9 @@ Func SharedLootIsKeeper($item)
 		EndSwitch
 	EndIf
 
-	;~ Suntouched staffs sit in the rare weapon list but drop far too often to be worth a stash slot
-	If $itemID >= $ID_SUNTOUCHED_STAFF_INSPIRATION And $itemID <= $ID_SUNTOUCHED_STAFF_SPAWNING_POWER Then Return False
+	;~ Suntouched staffs drop far too often to be worth a slot, except the q9 Energy Storage one
+	If $itemID >= $ID_SUNTOUCHED_STAFF_INSPIRATION And $itemID <= $ID_SUNTOUCHED_STAFF_SPAWNING_POWER _
+			And Not ($itemID == $ID_SUNTOUCHED_STAFF_ENERGY_STORAGE And $req == 9) Then Return False
 
 	;~ Moldavite staffs are rare but we never sell them, so they keep nothing but a slot
 	If $itemID >= $ID_MOLDAVITE_STAFF_INSPIRATION And $itemID <= $ID_MOLDAVITE_STAFF_SPAWNING_POWER Then Return False
@@ -159,17 +160,17 @@ Func SharedLootIsKeeper($item)
 	;~ A wand or focus above q9 stays junk however many mods it carries
 	If ($itemType == $ID_TYPE_WAND Or $itemType == $ID_TYPE_OFFHAND) And $req > 9 Then Return False
 
-	;~ A q8 sword, focus or shield with max stats is worth a stash slot whatever its colour
+	;~ A q8 max stat sword, focus or shield is worth a slot when it is inscribable, or old school and gold
 	If $req == 8 Then
+		Local $q8Inscribable = IsInscribable($item)
+		Local $q8Gold = (GetRarity($item) == $RARITY_GOLD)
 		Switch $itemType
 			Case $ID_TYPE_SWORD
-				If IsMaxStatsForReq($item) Then Return True
+				If IsMaxStatsForReq($item) And ($q8Inscribable Or $q8Gold) Then Return True
 			Case $ID_TYPE_OFFHAND
-				Local $focusEnergy = GetFocusEnergy($item)
-				;~ A focus whose energy cannot be read yet is not provably junk, so it is kept rather than sold
-				If $focusEnergy == 12 Or $focusEnergy == 0 Then Return True
+				If GetFocusEnergy($item) == 12 And ($q8Inscribable Or ($q8Gold And HasPerfectMods($item))) Then Return True
 			Case $ID_TYPE_SHIELD
-				If GetShieldArmor($item) == 16 Then Return True
+				If GetShieldArmor($item) == 16 And ($q8Inscribable Or ($q8Gold And HasPerfectMods($item))) Then Return True
 		EndSwitch
 	EndIf
 
