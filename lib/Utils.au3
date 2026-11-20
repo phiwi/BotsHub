@@ -620,7 +620,7 @@ Func FindAndOpenChests($range = $RANGE_EARSHOT, $survivalFunction = Null, $block
 			RandomSleep(1000)
 			If IsPlayerDead() Then Return
 			$chests_map[DllStructGetData($agent, 'ID')] = 2
-			PickUpItems()
+			PickUpItems($survivalFunction, DefaultShouldPickItem, $RANGE_COMPASS, $blockedFunction)
 			$openedChest = True
 		EndIf
 	Next

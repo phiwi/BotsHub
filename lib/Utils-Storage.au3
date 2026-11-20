@@ -34,6 +34,9 @@
 
 Global $trade_town = $ID_EYE_OF_THE_NORTH
 
+Global Const $PICKUP_ATTEMPT_TIMEOUT_MS = 3000
+Global Const $PICKUP_MAX_ATTEMPTS = 4
+
 
 #Region Inventory Management
 ;~ Reset GWA2 internal state after intensive NPC interactions (stash/sell/salvage).
@@ -1653,7 +1656,7 @@ EndFunc
 
 #Region Loot items
 ;~ Loot items around character
-Func PickUpItems($survivalFunction = Null, $shouldPickItem = DefaultShouldPickItem, $range = $RANGE_COMPASS)
+Func PickUpItems($survivalFunction = Null, $shouldPickItem = DefaultShouldPickItem, $range = $RANGE_COMPASS, $blockedFunction = Null)
 	If $inventory_management_cache['@pickup.nothing'] Then Return
 
 	Local $item
@@ -1673,10 +1676,22 @@ Func PickUpItems($survivalFunction = Null, $shouldPickItem = DefaultShouldPickIt
 			If $survivalFunction <> Null Then $survivalFunction()
 			If Not GetAgentExists($agentID) Then ContinueLoop
 			PickUpItem($item)
+			;~ A bodyblocked item stays on the ground, so keep asking and let the caller break the block in between
+			Local $attempt = 0
 			$deadlock = TimerInit()
-			While IsPLayerAlive() And GetAgentExists($agentID) And TimerDiff($deadlock) < 10000
+			While IsPlayerAlive() And GetAgentExists($agentID)
+				If TimerDiff($deadlock) > $PICKUP_ATTEMPT_TIMEOUT_MS Then
+					If $attempt >= $PICKUP_MAX_ATTEMPTS - 1 Then ExitLoop
+					$attempt += 1
+					If $blockedFunction <> Null Then $blockedFunction()
+					If $survivalFunction <> Null Then $survivalFunction()
+					If Not GetAgentExists($agentID) Then ExitLoop
+					PickUpItem($item)
+					$deadlock = TimerInit()
+				EndIf
 				PingSleep(100)
 			WEnd
+			If GetAgentExists($agentID) Then Warn('Item left on the ground after ' & ($attempt + 1) & ' pickup attempts')
 		EndIf
 	Next
 
