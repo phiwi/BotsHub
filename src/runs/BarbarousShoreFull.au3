@@ -35,7 +35,8 @@ Global Const $BARBAROUS_SHORE_FULL_CHESTRUN_INFORMATIONS = 'Assassin Barbarous S
 	& '- 1 Deadly Paradox + 2 Shadow Form for spell immunity' & @CRLF _
 	& '- 3 Dwarven Stability as stance upkeep' & @CRLF _
 	& '- 4 Dark Escape only after a fresh Deadly Paradox + Shadow Form cycle' & @CRLF _
-	& '- 7 Death''s Charge and 8 Heart of Shadow for emergency healing'
+	& '- 7 Death''s Charge and 8 Heart of Shadow for emergency healing' & @CRLF _
+	& 'Always runs in Normal Mode, the hard mode setting of the GUI is ignored'
 Global Const $BARBAROUS_SHORE_FULL_FARM_DURATION = (20 * 60) * 1000
 
 ; Skill numbers
@@ -272,6 +273,7 @@ Func BarbarousShoreFullChestFarm()
 	If Not $barbarous_shore_full_farm_setup Then SetupBarbarousShoreFullChestFarm()
 	BarbarousShoreFullLogInit()
 
+	BarbarousShoreFullForceNormalMode()
 	GoToBarbarousShoreFull()
 	Local $result = BarbarousShoreFullChestFarmLoop()
 	BarbarousShoreFullLogClose()
@@ -295,7 +297,7 @@ Func SetupBarbarousShoreFullChestFarm()
 	BarbarousShoreFullLogTiming('setup.team_build', $stepTimer)
 
 	$stepTimer = TimerInit()
-	SwitchMode($ID_NORMAL_MODE)
+	BarbarousShoreFullForceNormalMode()
 	BarbarousShoreFullLogTiming('setup.switch_mode', $stepTimer)
 
 	$stepTimer = TimerInit()
@@ -489,6 +491,12 @@ Func BarbarousShoreFullLogSF($eventName, $sfRemaining = -1, $energy = -1, $extra
 	If $energy >= 0 Then $msg &= ';e=' & Round($energy, 1)
 	If $extra <> '' Then $msg &= ';' & $extra
 	Info($msg)
+EndFunc
+
+
+;~ Barbarous only ever runs in normal mode, whatever the GUI says or the previous farm left behind
+Func BarbarousShoreFullForceNormalMode()
+	If GetIsHardMode() Then SwitchMode($ID_NORMAL_MODE)
 EndFunc
 
 

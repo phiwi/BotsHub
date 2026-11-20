@@ -35,7 +35,8 @@ Global Const $BARBAROUS_SHORE_CHESTRUN_INFORMATIONS = 'Assassin Barbarous Shore 
 	& '- 1 Deadly Paradox + 2 Shadow Form for spell immunity' & @CRLF _
 	& '- 3 Dwarven Stability as stance upkeep' & @CRLF _
 	& '- 4 Dark Escape only after a fresh Deadly Paradox + Shadow Form cycle' & @CRLF _
-	& '- 7 Death''s Charge and 8 Heart of Shadow for emergency healing'
+	& '- 7 Death''s Charge and 8 Heart of Shadow for emergency healing' & @CRLF _
+	& 'Always runs in Normal Mode, the hard mode setting of the GUI is ignored'
 Global Const $BARBAROUS_SHORE_FARM_DURATION = (8 * 60) * 1000
 
 ; Skill numbers
@@ -158,6 +159,7 @@ Func BarbarousShoreChestFarm()
 	If Not $barbarous_shore_farm_setup Then SetupBarbarousShoreChestFarm()
 	BarbarousShoreLogInit()
 
+	BarbarousShoreForceNormalMode()
 	GoToBarbarousShore()
 	Local $result = BarbarousShoreChestFarmLoop()
 	BarbarousShoreLogClose()
@@ -181,7 +183,7 @@ Func SetupBarbarousShoreChestFarm()
 	BarbarousShoreLogTiming('setup.team_build', $stepTimer)
 
 	$stepTimer = TimerInit()
-	SwitchMode($ID_NORMAL_MODE)
+	BarbarousShoreForceNormalMode()
 	BarbarousShoreLogTiming('setup.switch_mode', $stepTimer)
 
 	$stepTimer = TimerInit()
@@ -389,6 +391,12 @@ Func GoToBarbarousShore()
 	ClearChestsMap()
 	CaptureBarbarousShorePortalAnchor()
 	FlagBarbarousShoreSupportHeroesAtPortal()
+EndFunc
+
+
+;~ Barbarous only ever runs in normal mode, whatever the GUI says or the previous farm left behind
+Func BarbarousShoreForceNormalMode()
+	If GetIsHardMode() Then SwitchMode($ID_NORMAL_MODE)
 EndFunc
 
 
