@@ -85,6 +85,7 @@ Global Const $BARBAROUS_SHORE_FULL_SF_LOGGING = True
 Global Const $BARBAROUS_SHORE_FULL_SF_DP_MIN_ENERGY = 20
 Global Const $BARBAROUS_SHORE_FULL_SF_QUEUE_RETRY_MS = 800
 Global Const $BARBAROUS_SHORE_FULL_IAU_MIN_ENERGY = 5
+Global Const $BARBAROUS_SHORE_FULL_LOOT_SWEEP_ATTEMPTS = 3
 Global Const $BARBAROUS_SHORE_FULL_DASH_SPAM_MIN_ENERGY = 10
 Global Const $BARBAROUS_SHORE_FULL_DWARVEN_STABILITY_CAST_MS = 800
 Global Const $BARBAROUS_SHORE_FULL_SF_CAST_STANCE_LOCK_MS = 2500
@@ -700,9 +701,10 @@ Func BarbarousShoreFullChestFarmLoop()
 			ContinueLoop
 		EndIf
 
-		If FindAndOpenChests($BARBAROUS_SHORE_FULL_CHEST_OPEN_RANGE, DefendWhileOpeningChestsBarbarousShoreFull) Then
+		If FindAndOpenChests($BARBAROUS_SHORE_FULL_CHEST_OPEN_RANGE, DefendWhileOpeningChestsBarbarousShoreFull, BarbarousShoreFullUnblockForLoot) Then
 			$openedChests += 1
 			Info('Opened chest #' & $openedChests & ' at spot ' & ($i + 1))
+			BarbarousShoreFullCollectChestLoot()
 			$i = BarbarousShoreFullResumeSpot($i)
 		Else
 			$i += 1
@@ -833,6 +835,50 @@ EndFunc
 Func BarbarousShoreFullStanceLocked()
 	If IsCasting(GetMyAgent()) Then Return True
 	Return $barbarous_shore_full_stance_lock_timer <> 0 And TimerDiff($barbarous_shore_full_stance_lock_timer) < $BARBAROUS_SHORE_FULL_SF_CAST_STANCE_LOCK_MS
+EndFunc
+
+
+;~ Do not walk away from a chest while its loot is still lying on the ground
+Func BarbarousShoreFullCollectChestLoot()
+	For $attempt = 1 To $BARBAROUS_SHORE_FULL_LOOT_SWEEP_ATTEMPTS
+		If Not BarbarousShoreFullHasLootNearby() Then Return
+		Info('Chest loot still on the ground - sweep ' & $attempt & '/' & $BARBAROUS_SHORE_FULL_LOOT_SWEEP_ATTEMPTS)
+		BarbarousShoreFullUnblockForLoot()
+		PickUpItems(DefendWhileOpeningChestsBarbarousShoreFull, DefaultShouldPickItem, $RANGE_COMPASS, BarbarousShoreFullUnblockForLoot)
+	Next
+	If BarbarousShoreFullHasLootNearby() Then Warn('Barbarous full: chest loot left behind after ' & $BARBAROUS_SHORE_FULL_LOOT_SWEEP_ATTEMPTS & ' sweeps')
+EndFunc
+
+
+Func BarbarousShoreFullHasLootNearby()
+	Local $me = GetMyAgent()
+	For $agent In GetAgentArray($ID_AGENT_TYPE_ITEM)
+		If Not GetCanPickUp($agent) Then ContinueLoop
+		If GetDistance($me, $agent) > $BARBAROUS_SHORE_FULL_CHEST_OPEN_RANGE Then ContinueLoop
+		If DefaultShouldPickItem(GetItemByAgentID(DllStructGetData($agent, 'ID'))) Then Return True
+	Next
+	Return False
+EndFunc
+
+
+;~ Bodyblock escape towards the loot that is stuck on the ground
+Func BarbarousShoreFullUnblockForLoot()
+	Local $me = GetMyAgent()
+	If $me == Null Then Return
+	Local $target = Null
+	Local $closestDistance = 1000000
+	For $agent In GetAgentArray($ID_AGENT_TYPE_ITEM)
+		If Not GetCanPickUp($agent) Then ContinueLoop
+		Local $distance = GetDistance($me, $agent)
+		If $distance < $closestDistance Then
+			$closestDistance = $distance
+			$target = $agent
+		EndIf
+	Next
+	If $target == Null Then Return
+	Local $x = DllStructGetData($target, 'X')
+	Local $y = DllStructGetData($target, 'Y')
+	If BarbarousShoreFullTryBreakBodyblock($x, $y) Then Move($x, $y)
 EndFunc
 
 
