@@ -43,7 +43,7 @@ Global Const $COMMENDATIONS_SIN_SKILL_SHADOW_REFUGE = 6
 Global Const $COMMENDATIONS_SIN_SKILL_SOLDIERS_SPEED = 7
 Global Const $COMMENDATIONS_SIN_SKILL_EBON_BATTLE_STANDARD_OF_HONOR = 8
 Global Const $COMMENDATIONS_SIN_MAX_SPIKE_WAIT_MS = 22000
-Global Const $COMMENDATIONS_SIN_SPIKE_EMERGENCY_HP = 350
+Global Const $COMMENDATIONS_SIN_SPIKE_EMERGENCY_HP = 400
 Global Const $COMMENDATIONS_SIN_FAST_RESET_ENABLED = True
 Global Const $COMMENDATIONS_SIN_FAST_RESIGN_SLEEP_MS = 400
 Global Const $COMMENDATIONS_SIN_FAST_AFTER_RETURN_SLEEP_MS = 400
@@ -76,6 +76,7 @@ Global Const $COMMENDATIONS_SIN_HERO_XANDRA_SLOT = 7
 Global $ministerial_commendations_sin_farm_setup = False
 Global $logging_file_commendations_sin
 Global $commendations_sin_no_builds_mode = False
+Global $commendations_sin_emergency_spike = False
 
 Global Const $COMMENDATIONS_SIN_DEBUG_SKIP_SETUP_TRAVEL_TO_KAINENG = False
 Global Const $COMMENDATIONS_SIN_DEBUG_SKIP_PLAYER_BUILD_SETUP = False
@@ -611,12 +612,13 @@ Func WaitForPurityBallCustom()
     While IsPlayerAlive() And TimerDiff($deadlock) < 75000 And (Not IsFurthestMobInBallCustom() Or GetSkillbarSkillAdrenaline($COMMENDATIONS_SIN_SKILL_WHIRLWIND_ATTACK) < 130)
         Local $meHealth = GetHealth()
         If $meHealth < $COMMENDATIONS_SIN_SPIKE_EMERGENCY_HP Then
-            LogIntoFileCustom('Ball wait emergency spike at ' & Round($meHealth) & ' hp (foes=' & $foesCount & ', wwAdr=' & GetSkillbarSkillAdrenaline($COMMENDATIONS_SIN_SKILL_WHIRLWIND_ATTACK) & ')')
+            Info('Custom Ministerial: emergency spike at ' & Round($meHealth) & ' hp (threshold=' & $COMMENDATIONS_SIN_SPIKE_EMERGENCY_HP & ', foes=' & $foesCount & ', wwAdr=' & GetSkillbarSkillAdrenaline($COMMENDATIONS_SIN_SKILL_WHIRLWIND_ATTACK) & ')')
+            $commendations_sin_emergency_spike = True
             ExitLoop
         EndIf
 
         If TimerDiff($spikeWaitTimer) >= $COMMENDATIONS_SIN_MAX_SPIKE_WAIT_MS Then
-            LogIntoFileCustom('Ball wait forced engage at ' & Round(TimerDiff($spikeWaitTimer) / 1000) & 's (foes=' & $foesCount & ', wwAdr=' & GetSkillbarSkillAdrenaline($COMMENDATIONS_SIN_SKILL_WHIRLWIND_ATTACK) & ')')
+            Info('Custom Ministerial: forced spike after ' & Round(TimerDiff($spikeWaitTimer) / 1000) & 's (hp=' & Round(GetHealth()) & ', foes=' & $foesCount & ', wwAdr=' & GetSkillbarSkillAdrenaline($COMMENDATIONS_SIN_SKILL_WHIRLWIND_ATTACK) & ')')
             ExitLoop
         EndIf
 
@@ -641,7 +643,7 @@ Func WaitForPurityBallCustom()
         EndIf
 
         $foesCount = CountFoesInRangeOfAgent(GetMyAgent(), $RANGE_NEARBY)
-        RandomSleep(250)
+        RandomSleep(100)
     WEnd
 
     LogIntoFileCustom('Ball wait end t=' & Round(TimerDiff($deadlock) / 1000) & 's foes=' & $foesCount & ' furthestInBall=' & IsFurthestMobInBallCustom() & ' wwAdr=' & GetSkillbarSkillAdrenaline($COMMENDATIONS_SIN_SKILL_WHIRLWIND_ATTACK))
@@ -683,8 +685,20 @@ Func KillMinistryOfPurityCustom()
         Return $FAIL
     EndIf
 
-    ; Give the ball two more seconds to tighten before starting the spike sequence.
-    RandomSleep(2000)
+    If $commendations_sin_emergency_spike Then
+        Info('Custom Ministerial: health emergency - spiking without the ball settle wait')
+        $commendations_sin_emergency_spike = False
+    Else
+        ; Give the ball two more seconds to tighten, but keep healing through the wait.
+        Local $settleTimer = TimerInit()
+        While TimerDiff($settleTimer) < 2000 And IsPlayerAlive()
+            If DllStructGetData(GetMyAgent(), 'HealthPercent') < 0.90 And IsRecharged($COMMENDATIONS_SIN_SKILL_SHADOW_REFUGE) Then
+                UseSkillEx($COMMENDATIONS_SIN_SKILL_SHADOW_REFUGE)
+            EndIf
+            RandomSleep(100)
+        WEnd
+        If DllStructGetData(GetMyAgent(), 'HealthPercent') < 0.65 And IsRecharged($COMMENDATIONS_SIN_SKILL_HEALING_SIGNET) Then UseSkillEx($COMMENDATIONS_SIN_SKILL_HEALING_SIGNET)
+    EndIf
 
     UseSkillEx($COMMENDATIONS_SIN_SKILL_EBON_BATTLE_STANDARD_OF_HONOR)
     RandomSleep(50)
