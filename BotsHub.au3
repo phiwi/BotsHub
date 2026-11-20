@@ -78,6 +78,7 @@ Opt('MustDeclareVars', True)
 #include 'src/farms/OutcastHalcyon.au3'
 #include 'src/farms/Raptors.au3'
 #include 'src/farms/SkaleFins.au3'
+#include 'src/farms/SiegeGolems.au3'
 #include 'src/farms/Skrees.au3'
 #include 'src/farms/SpiritSlaves.au3'
 #include 'src/farms/SpiritSlavesSin.au3'
@@ -665,6 +666,7 @@ Func FillFarmMap()
 	AddFarmToFarmMap(	'Raptors',						RaptorsFarm,					5,					$RAPTORS_FARM_DURATION)
 	AddFarmToFarmMap(	'Sell, Salvage, Stash',		SharedLootForceInventoryClear,	0,					2 * 60 * 1000)
 	AddFarmToFarmMap(	'Skale Fins',					SkaleFinsFarm,					5,					$SKALE_FINS_FARM_DURATION)
+	AddFarmToFarmMap(	'Siege Golems',				SiegeGolemsFarm,				5,				$SIEGE_GOLEMS_FARM_DURATION)
 	AddFarmToFarmMap(	'Skrees',						SkreesFarm,						10,					$SKREES_FARM_DURATION)
 	AddFarmToFarmMap(	'SoO',							SoOFarm,						15,					$SOO_FARM_DURATION)
 	AddFarmToFarmMap(	'SoO Celerity',					SoOCelerityFarm,				15,					$SOO_FARM_DURATION)
