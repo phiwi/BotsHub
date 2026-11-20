@@ -1477,7 +1477,7 @@
 					"Of Devotion (Health +45 while Enchanted)": false,
 					"Of Endurance (Health +45 while in a Stance)": false,
 					"Of Valor (Health +60 while Hexed)": false,
-					"Of Aptitude (Halves casting time of item's attribute spells - Chance 20%)": false,
+					"Of Aptitude (Halves casting time of item's attribute spells - Chance 20%)": true,
 					"Of Swiftness (Halves casting time of spells - Chance 10%)": false
 				}
 			},
