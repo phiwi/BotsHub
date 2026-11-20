@@ -34,7 +34,7 @@ Global Const $BARBAROUS_SHORE_FULL_CHESTRUN_INFORMATIONS = 'Assassin Barbarous S
 	& 'Permanent cover:' & @CRLF _
 	& '- 1 Deadly Paradox + 2 Shadow Form for spell immunity' & @CRLF _
 	& '- 3 Dwarven Stability as stance upkeep' & @CRLF _
-	& '- 4 Dark Escape only after a fresh Deadly Paradox + Shadow Form cycle' & @CRLF _
+	& '- 4 Dark Escape after every Deadly Paradox + Shadow Form cycle, 6 Dash fills in while it recharges' & @CRLF _
 	& '- 7 Death''s Charge and 8 Heart of Shadow for emergency healing' & @CRLF _
 	& 'Always runs in Normal Mode, the hard mode setting of the GUI is ignored'
 Global Const $BARBAROUS_SHORE_FULL_FARM_DURATION = (20 * 60) * 1000
@@ -45,6 +45,7 @@ Global Const $BARBAROUS_SHORE_FULL_SHADOWFORM = 2
 Global Const $BARBAROUS_SHORE_FULL_DWARVEN_STABILITY = 3
 Global Const $BARBAROUS_SHORE_FULL_DARK_ESCAPE = 4
 Global Const $BARBAROUS_SHORE_FULL_I_AM_UNSTOPPABLE = 5
+Global Const $BARBAROUS_SHORE_FULL_DASH = 6
 Global Const $BARBAROUS_SHORE_FULL_DEATHS_CHARGE = 7
 Global Const $BARBAROUS_SHORE_FULL_HEART_OF_SHADOW = 8
 
@@ -82,9 +83,11 @@ Global Const $BARBAROUS_SHORE_FULL_SF_LOGGING = True
 
 ;~ Perma Shadow Form, same rhythm as Focus Hanaku: request Shadow Form, then slip Deadly Paradox into its cast time
 Global Const $BARBAROUS_SHORE_FULL_SF_DP_MIN_ENERGY = 20
-Global Const $BARBAROUS_SHORE_FULL_SF_QUEUE_RETRY_MS = 250
+Global Const $BARBAROUS_SHORE_FULL_SF_QUEUE_RETRY_MS = 800
 Global Const $BARBAROUS_SHORE_FULL_IAU_MIN_ENERGY = 5
+Global Const $BARBAROUS_SHORE_FULL_DASH_SPAM_MIN_ENERGY = 10
 Global Const $BARBAROUS_SHORE_FULL_DWARVEN_STABILITY_CAST_MS = 800
+Global Const $BARBAROUS_SHORE_FULL_SF_CAST_STANCE_LOCK_MS = 2500
 
 ;~ Single chest spot taken from the 2026-11-16 recording, plus the approach that was recorded
 Global Const $BARBAROUS_SHORE_FULL_CHEST_OPEN_RANGE = $RANGE_COMPASS + 300
@@ -245,7 +248,8 @@ Global Const $BARBAROUS_SHORE_FULL_OUTPOST_RETURN[2] = [-14062, 18220]
 Global Const $BARBAROUS_SHORE_FULL_REZONE_DEEP[2] = [-14500, 18540]
 Global Const $BARBAROUS_SHORE_FULL_REZONE_ATTEMPTS = 3
 
-Global $barbarous_shore_full_dark_escape_pending = False
+Global $barbarous_shore_full_sf_cast_count = 0
+Global $barbarous_shore_full_stance_lock_timer = 0
 Global Const $BARBAROUS_SHORE_FULL_LOG_HEARTBEAT_MS = 1000
 Global $barbarous_shore_full_log_file = ''
 Global $barbarous_shore_full_log_handle = -1
@@ -671,6 +675,8 @@ Func BarbarousShoreFullChestFarmLoop()
 	ClearChestsMap()
 	FlagBarbarousShoreFullSupportHeroesAtPortal()
 	ResetBarbarousShoreFullHeroSupportScheduler()
+	$barbarous_shore_full_sf_cast_count = 0
+	$barbarous_shore_full_stance_lock_timer = 0
 
 	Local $openedChests = 0
 	Local $spotCount = UBound($BARBAROUS_SHORE_FULL_ROUTE_WAYPOINTS)
@@ -745,10 +751,11 @@ Func BarbarousShoreFullRunTo($x, $y)
 		BarbarousShoreFullMaintainBuffs()
 		TickBarbarousShoreFullHeroSupportCasts()
 
-		If Not IsPlayerMoving() Then
+		Local $casting = IsCasting(GetMyAgent())
+		If Not $casting And Not IsPlayerMoving() Then
 			$blockedCounter += 1
 			Move($x, $y)
-		Else
+		ElseIf Not $casting Then
 			$blockedCounter = 0
 		EndIf
 
@@ -767,17 +774,18 @@ EndFunc
 ;~ Perma Shadow Form: request Shadow Form and slip Deadly Paradox into its cast time
 Func BarbarousShoreFullMaintainShadowForm()
 	Local Static $sfQueueTimer = 0
-	If Not IsRecharged($BARBAROUS_SHORE_FULL_SHADOWFORM) Or GetEnergy() < $BARBAROUS_SHORE_FULL_SF_DP_MIN_ENERGY Then Return GetEffect($ID_SHADOW_FORM) <> Null
+	If Not IsRecharged($BARBAROUS_SHORE_FULL_SHADOWFORM) Or IsCasting(GetMyAgent()) Or GetEnergy() < $BARBAROUS_SHORE_FULL_SF_DP_MIN_ENERGY Then Return GetEffect($ID_SHADOW_FORM) <> Null
 	If $sfQueueTimer <> 0 And TimerDiff($sfQueueTimer) <= $BARBAROUS_SHORE_FULL_SF_QUEUE_RETRY_MS Then Return GetEffect($ID_SHADOW_FORM) <> Null
 
 	;~ Deadly Paradox first guarantees it is already up when Shadow Form finishes casting
 	Local $paradoxReady = IsRecharged($BARBAROUS_SHORE_FULL_DEADLY_PARADOX)
 	If $paradoxReady Then UseSkill($BARBAROUS_SHORE_FULL_DEADLY_PARADOX)
 	UseSkill($BARBAROUS_SHORE_FULL_SHADOWFORM)
+	If $paradoxReady Then $barbarous_shore_full_stance_lock_timer = TimerInit()
 	$sfQueueTimer = TimerInit()
-	;~ Dark Escape follows every Shadow Form cast, not only the ones Deadly Paradox could speed up
-	$barbarous_shore_full_dark_escape_pending = True
-	BarbarousShoreFullLogSF('dp_sf', -1, Round(GetEnergy(), 1), 'ctx=move;dp=' & ($paradoxReady ? 1 : 0))
+	$barbarous_shore_full_sf_cast_count += 1
+	BarbarousShoreFullLogSF('dp_sf', -1, Round(GetEnergy(), 1), 'ctx=move;dp=' & ($paradoxReady ? 1 : 0) & ';n=' & _
+		$barbarous_shore_full_sf_cast_count)
 
 	Return GetEffect($ID_SHADOW_FORM) <> Null
 EndFunc
@@ -789,6 +797,9 @@ Func BarbarousShoreFullMaintainBuffs()
 	BarbarousShoreFullLogHeartbeat()
 	If Not BarbarousShoreFullMaintainShadowForm() Then Return
 
+	;~ No stance while Deadly Paradox and Shadow Form are being cast, later ones only replace each other
+	If BarbarousShoreFullStanceLocked() Then Return
+
 	;~ Dwarven Stability stretches the stance but needs a 0.5s cast, so let it land before touching the stance
 	If GetEffect($ID_DWARVEN_STABILITY) == Null And IsRecharged($BARBAROUS_SHORE_FULL_DWARVEN_STABILITY) And GetEnergy() >= 5 Then
 		UseSkill($BARBAROUS_SHORE_FULL_DWARVEN_STABILITY)
@@ -799,24 +810,29 @@ Func BarbarousShoreFullMaintainBuffs()
 		WEnd
 	EndIf
 
-	;~ Dark Escape is a stance too: it may only take the slot once the Shadow Form and Dwarven Stability casts are done
-	If $barbarous_shore_full_dark_escape_pending And Not IsCasting(GetMyAgent()) Then
-		If Not IsRecharged($BARBAROUS_SHORE_FULL_DARK_ESCAPE) Then
-			BarbarousShoreFullLogSF('de_skip_recharge', -1, Round(GetEnergy(), 1), 'ctx=buff')
-			$barbarous_shore_full_dark_escape_pending = False
-		ElseIf GetEnergy() >= 5 Then
-			UseSkill($BARBAROUS_SHORE_FULL_DARK_ESCAPE)
-			BarbarousShoreFullLogSF('de_cast', -1, Round(GetEnergy(), 1), 'ctx=buff')
-			$barbarous_shore_full_dark_escape_pending = False
-		Else
-			BarbarousShoreFullLogSF('de_skip_energy', -1, Round(GetEnergy(), 1), 'ctx=buff')
+	;~ Dark Escape whenever it is up, Dash fills in while it recharges, but no stance ever lands on top of a running one
+	If Not IsRecharged($BARBAROUS_SHORE_FULL_DARK_ESCAPE) Then
+		If IsRecharged($BARBAROUS_SHORE_FULL_DASH) And GetEffect($ID_DASH) == Null And GetEffect($ID_DARK_ESCAPE) == Null _
+			And GetEnergy() >= $BARBAROUS_SHORE_FULL_DASH_SPAM_MIN_ENERGY Then
+			UseSkill($BARBAROUS_SHORE_FULL_DASH)
+			BarbarousShoreFullLogSF('dash_cast', -1, Round(GetEnergy(), 1), 'ctx=buff;de_ready=0')
 		EndIf
+	ElseIf GetEffect($ID_DARK_ESCAPE) == Null And GetEnergy() >= 5 Then
+		UseSkill($BARBAROUS_SHORE_FULL_DARK_ESCAPE)
+		BarbarousShoreFullLogSF('de_cast', -1, Round(GetEnergy(), 1), 'ctx=buff')
 	EndIf
 
 	If GetEffect($ID_CRIPPLED) <> Null And IsRecharged($BARBAROUS_SHORE_FULL_I_AM_UNSTOPPABLE) _
 		And GetEnergy() >= $BARBAROUS_SHORE_FULL_IAU_MIN_ENERGY Then
 		UseSkill($BARBAROUS_SHORE_FULL_I_AM_UNSTOPPABLE)
 	EndIf
+EndFunc
+
+
+;~ Only the cast in progress is locked: a stance entering between Deadly Paradox and Shadow Form steals the recharge boost
+Func BarbarousShoreFullStanceLocked()
+	If IsCasting(GetMyAgent()) Then Return True
+	Return $barbarous_shore_full_stance_lock_timer <> 0 And TimerDiff($barbarous_shore_full_stance_lock_timer) < $BARBAROUS_SHORE_FULL_SF_CAST_STANCE_LOCK_MS
 EndFunc
 
 
@@ -832,9 +848,6 @@ Func BarbarousShoreFullTryBreakBodyblock($targetX, $targetY)
 	If $me == Null Then Return False
 	Local $startX = DllStructGetData($me, 'X')
 	Local $startY = DllStructGetData($me, 'Y')
-
-	;~ Dark Escape only needs an instant and 5 energy, so it goes before the escape skills burn that energy
-	If $barbarous_shore_full_dark_escape_pending And GetEnergy() >= 5 Then Return False
 
 	If IsRecharged($BARBAROUS_SHORE_FULL_HEART_OF_SHADOW) And GetEnergy() >= 5 Then
 		Local $npc = GetNPCInTheBackBarbarousShoreFull($targetX, $targetY)
