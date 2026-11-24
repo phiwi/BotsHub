@@ -28,6 +28,7 @@
 #include '../../lib/Utils-Console.au3'
 #include '../../lib/Utils-Storage.au3'
 #include '../../lib/Utils.au3'
+#include '../utilities/SupportTeam.au3'
 
 
 #Region Configuration
@@ -40,6 +41,7 @@ Global Const $SIEGE_GOLEMS_SHIELD_OF_ABSORPTION		= 2
 Global Const $SIEGE_GOLEMS_SHIELD_OF_JUDGMENT		= 3
 Global Const $SIEGE_GOLEMS_ARCANE_ECHO			= 4
 Global Const $SIEGE_GOLEMS_MANTRA_OF_RESOLVE		= 5
+Global Const $SIEGE_GOLEMS_I_AM_UNSTOPPABLE		= 6
 Global Const $SIEGE_GOLEMS_BLESSED_AURA			= 7
 Global Const $SIEGE_GOLEMS_BALTHAZARS_SPIRIT		= 8
 
@@ -58,7 +60,7 @@ Global Const $SIEGE_GOLEMS_FARM_INFORMATIONS = 'Farms Siege Golems in Ice Caves 
 	& '- Ogden and Morgahn unlocked, with the hero builds loaded by the bot' & @CRLF _
 	& 'The monk keeps Protective Spirit and Shield of Absorption up at all times, ' & @CRLF _
 	& 'runs to the fight spot and kills with Shield of Judgment mirrored by Arcane Echo.'
-Global Const $SIEGE_GOLEMS_FARM_DURATION = 4 * 60 * 1000
+Global Const $SIEGE_GOLEMS_FARM_DURATION = 8 * 60 * 1000
 Global Const $SIEGE_GOLEMS_EXPLORABLE_MAP = 26
 
 Global Const $SIEGE_GOLEMS_OUTPOST_PORTAL_X = -23036
@@ -114,25 +116,80 @@ Global Const $SIEGE_GOLEMS_RUN_TO_FIGHT_PATH[][2] = [ _
 	[16811, -5398] _
 ]
 
-Global Const $SIEGE_GOLEMS_ECHO_DELAY_MS = 20000
+Global Const $SIEGE_GOLEMS_RUN_TO_SECOND_FIGHT_PATH[][2] = [ _
+	[16729, -5236], _
+	[16446, -5330], _
+	[16186, -5461], _
+	[15922, -5583], _
+	[15685, -5556], _
+	[15390, -5638], _
+	[15144, -5575], _
+	[14881, -5564], _
+	[14595, -5516], _
+	[14334, -5394], _
+	[14164, -5213], _
+	[14065, -4924], _
+	[14038, -4795], _
+	[13989, -4391], _
+	[13981, -4324], _
+	[13969, -4238], _
+	[13963, -4151], _
+	[13963, -4065], _
+	[13966, -3993], _
+	[13974, -3862], _
+	[13984, -3647], _
+	[13988, -3491] _
+]
+
+Global Const $SIEGE_GOLEMS_ECHO_DELAY_MS = 19000
 Global Const $SIEGE_GOLEMS_FIGHT_TIMEOUT_MS = 240000
 Global Const $SIEGE_GOLEMS_FIGHT_SETTLE_MS = 1500
 Global Const $SIEGE_GOLEMS_PROTECTIVE_SPIRIT_ENERGY = 15
+Global Const $SIEGE_GOLEMS_ENGAGE_RANGE = $RANGE_LONGBOW
+Global Const $SIEGE_GOLEMS_AGGRO_CHECK_WAYPOINTS = 6
+Global Const $SIEGE_GOLEMS_APPROACH_GUARD_RANGE = $RANGE_LONGBOW
+Global Const $SIEGE_GOLEMS_STATUS_LOG_MS = 1000
+Global Const $SIEGE_GOLEMS_PS_REFRESH_MS = 11000
+Global Const $SIEGE_GOLEMS_MANTRA_REFRESH_MS = 49000
+Global Const $SIEGE_GOLEMS_IAU_REFRESH_MS = 18000
 
 Global $siege_golems_farm_setup = False
 Global $siege_golems_ogden_hero = Null
 Global $siege_golems_morgahn_hero = Null
 Global $siege_golems_mantra_active = False
+Global $siege_golems_prot_active = False
+Global $siege_golems_aggro_check = False
 Global $siege_golems_soj_timer = 0
+Global $siege_golems_log_handle = -1
+Global $siege_golems_log_timer = 0
+Global $siege_golems_log_run = 0
+Global $siege_golems_status_timer = 0
+Global $siege_golems_fight_started = False
+Global $siege_golems_spike_while_walking = False
+Global $siege_golems_ps_timer = 0
+Global $siege_golems_soa_timer = 0
+Global $siege_golems_mantra_timer = 0
+Global $siege_golems_iau_timer = 0
+Global $siege_golems_holding = False
 
 
 ;~ Main method to farm Siege Golems
 Func SiegeGolemsFarm()
+	If $siege_golems_log_handle == -1 Then SiegeGolemsLogInit()
+	$siege_golems_log_run += 1
+	$siege_golems_ps_timer = 0
+	$siege_golems_soa_timer = 0
+	$siege_golems_mantra_timer = 0
+	$siege_golems_iau_timer = 0
+	$siege_golems_holding = False
+	SiegeGolemsLogWrite('run_start')
+
 	If Not $siege_golems_farm_setup And SetupSiegeGolemsFarm() == $FAIL Then Return $PAUSE
 
 	Local $result = SiegeGolemsRun()
 	If $result == $SUCCESS Then Info('Successfully cleared the Siege Golems')
-	If $result == $FAIL Then Info('Player died. Could not clear the Siege Golems')
+	If $result == $FAIL Then Info(IsPlayerDead() ? 'Player died. Could not clear the Siege Golems' : 'Run aborted. Could not clear the Siege Golems')
+	SiegeGolemsLogWrite('run_end', 'result=' & $result)
 	TravelToOutpost($ID_ICE_CAVES_OF_SORROW, $district_name)
 	Return $result
 EndFunc
@@ -145,6 +202,7 @@ Func SetupSiegeGolemsFarm()
 	If SiegeGolemsSetupTeam() == $FAIL Then Return $FAIL
 	If SiegeGolemsSetupPlayer() == $FAIL Then Return $FAIL
 	If SiegeGolemsSetupHeroes() == $FAIL Then Return $FAIL
+	SupportTeamOpenHeroPanels('Siege Golems')
 	$siege_golems_farm_setup = True
 	Info('Preparations complete')
 	Return $SUCCESS
@@ -152,15 +210,18 @@ EndFunc
 
 
 Func SiegeGolemsSetupTeam()
-	KickAllHeroes()
-	RandomSleep(500)
-	If AddRequiredHero($ID_OGDEN) == $FAIL Then Return $FAIL
-	If AddRequiredHero($ID_GENERAL_MORGAHN) == $FAIL Then Return $FAIL
+	Local $heroIDs[2] = [$ID_OGDEN, $ID_GENERAL_MORGAHN]
+	If Not SupportTeamHasExactHeroes($heroIDs, 3) Then
+		KickAllHeroes()
+		RandomSleep(500)
+		If AddRequiredHero($ID_OGDEN) == $FAIL Then Return $FAIL
+		If AddRequiredHero($ID_GENERAL_MORGAHN) == $FAIL Then Return $FAIL
 
-	Local $timer = TimerInit()
-	While GetPartySize() < 3 And TimerDiff($timer) < 9000
-		RandomSleep(250)
-	WEnd
+		Local $timer = TimerInit()
+		While GetPartySize() < 3 And TimerDiff($timer) < 9000
+			RandomSleep(250)
+		WEnd
+	EndIf
 
 	$siege_golems_ogden_hero = GetHeroNumberByHeroID($ID_OGDEN)
 	$siege_golems_morgahn_hero = GetHeroNumberByHeroID($ID_GENERAL_MORGAHN)
@@ -178,8 +239,10 @@ Func SiegeGolemsSetupPlayer()
 		Return $FAIL
 	EndIf
 	Info('Setting up player build skill bar')
-	LoadSkillTemplate($SIEGE_GOLEMS_PLAYER_SKILLBAR)
-	RandomSleep(250)
+	If Not HeroHasTemplate(0, $SIEGE_GOLEMS_PLAYER_SKILLBAR) Then
+		LoadSkillTemplate($SIEGE_GOLEMS_PLAYER_SKILLBAR)
+		RandomSleep(250)
+	EndIf
 	ChangeWeaponSet($SIEGE_GOLEMS_WEAPON_SET)
 	Return $SUCCESS
 EndFunc
@@ -187,13 +250,24 @@ EndFunc
 
 Func SiegeGolemsSetupHeroes()
 	Info('Setting up hero build skill bars')
-	LoadSkillTemplate($SIEGE_GOLEMS_OGDEN_SKILLBAR, $siege_golems_ogden_hero)
-	LoadSkillTemplate($SIEGE_GOLEMS_MORGAHN_SKILLBAR, $siege_golems_morgahn_hero)
-	RandomSleep(250)
+	If Not HeroHasTemplate($siege_golems_ogden_hero, $SIEGE_GOLEMS_OGDEN_SKILLBAR) Then
+		LoadSkillTemplate($SIEGE_GOLEMS_OGDEN_SKILLBAR, $siege_golems_ogden_hero)
+		RandomSleep(250)
+	EndIf
+	If Not HeroHasTemplate($siege_golems_morgahn_hero, $SIEGE_GOLEMS_MORGAHN_SKILLBAR) Then
+		LoadSkillTemplate($SIEGE_GOLEMS_MORGAHN_SKILLBAR, $siege_golems_morgahn_hero)
+		RandomSleep(250)
+	EndIf
+	SiegeGolemsLockHeroSkills()
+	Return $SUCCESS
+EndFunc
+
+
+;~ The hand-cast hero skills stay off the hero AI, which re-enables them whenever the team build is reloaded
+Func SiegeGolemsLockHeroSkills()
 	DisableHeroSkillSlot($siege_golems_ogden_hero, $SIEGE_GOLEMS_OGDEN_SPELL_BREAKER)
 	DisableHeroSkillSlot($siege_golems_morgahn_hero, $SIEGE_GOLEMS_MORGAHN_ENDURING_HARMONY)
 	DisableHeroSkillSlot($siege_golems_morgahn_hero, $SIEGE_GOLEMS_MORGAHN_MAKE_HASTE)
-	Return $SUCCESS
 EndFunc
 
 
@@ -202,14 +276,31 @@ Func SiegeGolemsRun()
 	If SiegeGolemsEnterExplorable() == $FAIL Then Return $PAUSE
 	If SiegeGolemsRezone() == $FAIL Then Return $PAUSE
 
+	SiegeGolemsLockHeroSkills()
+	$siege_golems_prot_active = False
+	$siege_golems_fight_started = False
 	ChangeWeaponSet($SIEGE_GOLEMS_WEAPON_SET)
 	SiegeGolemsCastMaintainedEnchants()
-	If SiegeGolemsWalkPath($SIEGE_GOLEMS_RUN_TO_CAST_PATH) == $FAIL Then Return $FAIL
+	If SiegeGolemsWalkPath($SIEGE_GOLEMS_RUN_TO_CAST_PATH, False, False, $SIEGE_GOLEMS_APPROACH_GUARD_RANGE) == $FAIL Then Return $FAIL
 
 	SiegeGolemsCastPreparation()
-	If SiegeGolemsWalkPath($SIEGE_GOLEMS_RUN_TO_FIGHT_PATH) == $FAIL Then Return $FAIL
+	If SiegeGolemsWalkPath($SIEGE_GOLEMS_RUN_TO_FIGHT_PATH, True) == $FAIL Then Return $FAIL
 
+	If SiegeGolemsWalkPath($SIEGE_GOLEMS_RUN_TO_SECOND_FIGHT_PATH, True, True) == $FAIL Then Return $FAIL
 	Return SiegeGolemsFight()
+EndFunc
+
+
+;~ The first pack is meant to die on the move, so the whole opener goes up in one burst and keeps running while the second spot is walked
+Func SiegeGolemsStartFightChoreo()
+	Info('Starting the fight choreo')
+	$siege_golems_mantra_active = True
+	$siege_golems_aggro_check = True
+	$siege_golems_soj_timer = 0
+	SiegeGolemsLogWrite('fight_choreo_start', 'foes=' & CountFoesInRangeOfAgent(GetMyAgent(), $RANGE_EARSHOT + 400) & ';iau_ready=' & (IsRecharged($SIEGE_GOLEMS_I_AM_UNSTOPPABLE) ? 1 : 0))
+	SiegeGolemsCastUnstoppableIfAggroed()
+	SiegeGolemsCastMantra()
+	SiegeGolemsCastSpike()
 EndFunc
 
 
@@ -248,18 +339,90 @@ Func SiegeGolemsCastMaintainedEnchants()
 EndFunc
 
 
-Func SiegeGolemsWalkPath($path)
-	For $waypoint In $path
+Func SiegeGolemsWalkPath($path, $aggroCheck = False, $spikeWhileWalking = False, $guardRange = 0)
+	Local $count = UBound($path)
+	;~ Once the fight choreo runs there are golems the whole way, so the shout is armed from the first waypoint
+	Local $aggroFrom = $aggroCheck ? ($spikeWhileWalking ? 0 : $count - $SIEGE_GOLEMS_AGGRO_CHECK_WAYPOINTS) : $count
+	$siege_golems_spike_while_walking = $spikeWhileWalking
+	For $index = 0 To $count - 1
 		If CheckStuck('Siege Golems', $SIEGE_GOLEMS_FARM_DURATION) == $FAIL Then Return $FAIL
 		If IsPlayerDead() Then Return $FAIL
-		MoveTo($waypoint[0], $waypoint[1], 120, SiegeGolemsMaintainBuffs)
+		;~ Ice Imps sometimes sit on the bridge, so the run stops outside their aggro range and casts from there
+		If $guardRange > 0 Then
+			Local $guardedFoes = CountFoesInRangeOfCoords($path[$index][0], $path[$index][1], $guardRange)
+			If $guardedFoes > 0 Then
+				Info('Foes near point ' & ($index + 1) & '/' & $count & ' - stopping short to cast')
+				SiegeGolemsLogWrite('approach_guard', 'index=' & ($index + 1) & '/' & $count & ';foes=' & $guardedFoes)
+				ExitLoop
+			EndIf
+		EndIf
+		Info('Running to point ' & ($index + 1) & '/' & $count)
+		SiegeGolemsLogWrite('path_point', 'index=' & ($index + 1) & '/' & $count & ';spike=' & ($spikeWhileWalking ? 1 : 0))
+		$siege_golems_aggro_check = $index >= $aggroFrom
+		If $siege_golems_aggro_check And $index == $aggroFrom Then SiegeGolemsLogWrite('aggro_check_armed', 'index=' & ($index + 1) & '/' & $count)
+		If SiegeGolemsWalkTo($path[$index][0], $path[$index][1]) == $FAIL Then Return $FAIL
 	Next
+	$siege_golems_aggro_check = False
+	$siege_golems_spike_while_walking = False
 	Return $SUCCESS
+EndFunc
+
+
+;~ Ice Imps knock the runner down with Water Trident, so any step taken while the shout is on recharge risks four seconds without a single cast
+Func SiegeGolemsUnstoppableGap()
+	If TimerDiff($siege_golems_iau_timer) <= $SIEGE_GOLEMS_IAU_REFRESH_MS Then Return False
+	If IsRecharged($SIEGE_GOLEMS_I_AM_UNSTOPPABLE) Then Return False
+	Return SiegeGolemsFoesEngaged()
+EndFunc
+
+
+;~ Moving cancels a spell cast in Guild Wars, so the walk stops issuing Move while a choreo cast is running
+Func SiegeGolemsWalkTo($x, $y)
+	Local $me = GetMyAgent()
+	Local $blockedCount = 0
+	While GetDistanceToPoint($me, $x, $y) > 120
+		SiegeGolemsMaintainBuffs()
+		If IsPlayerDead() Then Return $FAIL
+		Local $inGap = SiegeGolemsUnstoppableGap()
+		If $inGap And Not $siege_golems_holding Then
+			$siege_golems_holding = True
+			Info('I Am Unstoppable is down - holding position until it is back up')
+			SiegeGolemsLogWrite('hold_unstoppable', 'foes=' & CountFoesInRangeOfAgent($me, $SIEGE_GOLEMS_ENGAGE_RANGE))
+		EndIf
+		If Not $inGap Then $siege_golems_holding = False
+		If IsCasting(GetMyAgent()) Then
+			Sleep(60)
+		ElseIf $inGap Then
+			Sleep(60)
+		Else
+			Move($x, $y)
+			PingSleep(100)
+			If Not IsPlayerMoving() Then
+				$blockedCount += 1
+				If $blockedCount > 6 Then
+					MoveRadial($x, $y, $RANGE_AREA * 1.5)
+					Sleep(600)
+					$blockedCount = 0
+				EndIf
+			Else
+				$blockedCount = 0
+			EndIf
+		EndIf
+		$me = GetMyAgent()
+	WEnd
+	Return $SUCCESS
+EndFunc
+
+
+;~ Ice Imps are in reach long before the golems, so the shout is armed only for the last stretch of the run
+Func SiegeGolemsFoesEngaged()
+	Return CountFoesInRangeOfAgent(GetMyAgent(), $SIEGE_GOLEMS_ENGAGE_RANGE) > 0
 EndFunc
 
 
 Func SiegeGolemsCastPreparation()
 	Info('Casting the preparations')
+	$siege_golems_prot_active = True
 	CancelAllHeroes()
 	RandomSleep(250)
 
@@ -273,6 +436,7 @@ Func SiegeGolemsCastPreparation()
 
 	UseSkillEx($SIEGE_GOLEMS_PROTECTIVE_SPIRIT, $me)
 	UseSkillEx($SIEGE_GOLEMS_SHIELD_OF_ABSORPTION)
+	SiegeGolemsLogWrite('prep', 'heroes_cancelled=1')
 EndFunc
 
 
@@ -280,38 +444,95 @@ Func SiegeGolemsMaintainBuffs()
 	If IsPlayerDead() Then Return
 
 	Local $me = GetMyAgent()
-	If GetEffect($ID_BLESSED_AURA) == Null And IsRecharged($SIEGE_GOLEMS_BLESSED_AURA) Then UseSkill($SIEGE_GOLEMS_BLESSED_AURA, $me)
-	If GetEffect($ID_BALTHAZARS_SPIRIT) == Null And IsRecharged($SIEGE_GOLEMS_BALTHAZARS_SPIRIT) Then UseSkill($SIEGE_GOLEMS_BALTHAZARS_SPIRIT, $me)
-	If GetEffect($ID_PROTECTIVE_SPIRIT) == Null And IsRecharged($SIEGE_GOLEMS_PROTECTIVE_SPIRIT) And GetEnergy() >= $SIEGE_GOLEMS_PROTECTIVE_SPIRIT_ENERGY Then
+	If IsCasting($me) Then Return
+	If Not $siege_golems_fight_started And $siege_golems_aggro_check And SiegeGolemsFoesEngaged() Then
+		$siege_golems_fight_started = True
+		SiegeGolemsStartFightChoreo()
+		Return
+	EndIf
+	If GetEffect($ID_BLESSED_AURA) == Null And IsRecharged($SIEGE_GOLEMS_BLESSED_AURA) Then
+		UseSkill($SIEGE_GOLEMS_BLESSED_AURA, $me)
+		SiegeGolemsLogWrite('cast_blessed_aura', '', $SIEGE_GOLEMS_BLESSED_AURA)
+		Return
+	EndIf
+	If GetEffect($ID_BALTHAZARS_SPIRIT) == Null And IsRecharged($SIEGE_GOLEMS_BALTHAZARS_SPIRIT) Then
+		UseSkill($SIEGE_GOLEMS_BALTHAZARS_SPIRIT, $me)
+		SiegeGolemsLogWrite('cast_balthazars_spirit', '', $SIEGE_GOLEMS_BALTHAZARS_SPIRIT)
+		Return
+	EndIf
+	If Not $siege_golems_prot_active Then Return
+
+	If (GetEffect($ID_PROTECTIVE_SPIRIT) == Null Or TimerDiff($siege_golems_ps_timer) >= $SIEGE_GOLEMS_PS_REFRESH_MS) _
+		And IsRecharged($SIEGE_GOLEMS_PROTECTIVE_SPIRIT) And GetEnergy() >= $SIEGE_GOLEMS_PROTECTIVE_SPIRIT_ENERGY Then
 		UseSkill($SIEGE_GOLEMS_PROTECTIVE_SPIRIT, $me)
+		$siege_golems_ps_timer = TimerInit()
+		SiegeGolemsLogWrite('cast_ps', '', $SIEGE_GOLEMS_PROTECTIVE_SPIRIT)
+		Return
 	EndIf
-	If GetEffect($ID_SHIELD_OF_ABSORPTION) == Null And IsRecharged($SIEGE_GOLEMS_SHIELD_OF_ABSORPTION) And GetEnergy() >= 5 Then
+	If IsRecharged($SIEGE_GOLEMS_SHIELD_OF_ABSORPTION) And GetEnergy() >= 5 Then
 		UseSkill($SIEGE_GOLEMS_SHIELD_OF_ABSORPTION)
+		$siege_golems_soa_timer = TimerInit()
+		SiegeGolemsLogWrite('cast_soa', '', $SIEGE_GOLEMS_SHIELD_OF_ABSORPTION)
+		Return
 	EndIf
-	If $siege_golems_mantra_active And GetEffect($ID_MANTRA_OF_RESOLVE) == Null And IsRecharged($SIEGE_GOLEMS_MANTRA_OF_RESOLVE) And GetEnergy() >= 5 Then
-		UseSkill($SIEGE_GOLEMS_MANTRA_OF_RESOLVE)
+	If $siege_golems_mantra_active Then SiegeGolemsCastMantra()
+	If $siege_golems_aggro_check Or $siege_golems_fight_started Then SiegeGolemsCastUnstoppableIfAggroed()
+	If $siege_golems_spike_while_walking Or $siege_golems_fight_started Then SiegeGolemsCastSpike()
+	If TimerDiff($siege_golems_status_timer) > $SIEGE_GOLEMS_STATUS_LOG_MS Then
+		$siege_golems_status_timer = TimerInit()
+		SiegeGolemsLogWrite('status')
 	EndIf
+EndFunc
+
+
+;~ The golems knock the runner down with Water Trident before the fight spot, so the shout goes up as soon as one is in reach
+Func SiegeGolemsCastMantra()
+	If Not IsRecharged($SIEGE_GOLEMS_MANTRA_OF_RESOLVE) Then Return
+	If GetEnergy() < 5 Then Return
+	If TimerDiff($siege_golems_mantra_timer) < $SIEGE_GOLEMS_MANTRA_REFRESH_MS Then Return
+	UseSkillEx($SIEGE_GOLEMS_MANTRA_OF_RESOLVE)
+	$siege_golems_mantra_timer = TimerInit()
+	SiegeGolemsLogWrite('cast_mantra', '', $SIEGE_GOLEMS_MANTRA_OF_RESOLVE)
+EndFunc
+
+
+Func SiegeGolemsCastUnstoppableIfAggroed()
+	If GetEffect($ID_I_AM_UNSTOPPABLE) <> Null And TimerDiff($siege_golems_iau_timer) < $SIEGE_GOLEMS_IAU_REFRESH_MS Then Return
+	If Not IsRecharged($SIEGE_GOLEMS_I_AM_UNSTOPPABLE) Then Return
+	If Not SiegeGolemsFoesEngaged() Then Return
+	Info('Siege Golems in reach - casting I Am Unstoppable')
+	UseSkillEx($SIEGE_GOLEMS_I_AM_UNSTOPPABLE)
+	$siege_golems_iau_timer = TimerInit()
+	SiegeGolemsLogWrite('cast_unstoppable', '', $SIEGE_GOLEMS_I_AM_UNSTOPPABLE)
 EndFunc
 
 
 Func SiegeGolemsFight()
 	Info('Spiking the Siege Golems')
-	$siege_golems_mantra_active = True
-	$siege_golems_soj_timer = 0
+	If Not $siege_golems_fight_started Then
+		$siege_golems_fight_started = True
+		SiegeGolemsStartFightChoreo()
+	EndIf
 
 	Local $fightTimer = TimerInit()
 	Local $foesCount = CountFoesInRangeOfAgent(GetMyAgent(), $RANGE_EARSHOT + 400)
+	Info('Aggro check at the fight spot: ' & $foesCount & ' foes')
+	SiegeGolemsLogWrite('fight_start', 'foes=' & $foesCount)
 	While $foesCount > 0 And TimerDiff($fightTimer) < $SIEGE_GOLEMS_FIGHT_TIMEOUT_MS
 		SiegeGolemsMaintainBuffs()
 		SiegeGolemsCastSpike()
 		SiegeGolemsApproachTarget()
 		Sleep(250)
-		If IsPlayerDead() Then Return $FAIL
+		If IsPlayerDead() Then
+			SiegeGolemsLogWrite('death', 'foes=' & $foesCount)
+			Return $FAIL
+		EndIf
 		$foesCount = CountFoesInRangeOfAgent(GetMyAgent(), $RANGE_EARSHOT + 400)
 	WEnd
 
 	If IsPlayerDead() Then Return $FAIL
 	If $foesCount > 0 Then Warn('Siege Golems fight: timed out with ' & $foesCount & ' foes left')
+	SiegeGolemsLogWrite('fight_end', 'foes=' & $foesCount)
 	Info('Siege Golems cleared')
 	$siege_golems_mantra_active = False
 	RandomSleep($SIEGE_GOLEMS_FIGHT_SETTLE_MS)
@@ -320,8 +541,9 @@ Func SiegeGolemsFight()
 EndFunc
 
 
-;~ The echo only mirrors Shield of Judgment 20s after the original cast, so the spike is on a fixed clock
+;~ The echo copy expires 20s after the original cast, so the mirror goes off 1s before that window closes. The whole circle is cast in one blocking burst, so the fresh Shield of Absorption cannot slip in between Arcane Echo and Shield of Judgment
 Func SiegeGolemsCastSpike()
+	If IsCasting(GetMyAgent()) Then Return
 	If GetSkillbarSkillID($SIEGE_GOLEMS_ARCANE_ECHO) == $ID_SHIELD_OF_JUDGMENT Then
 		If $siege_golems_soj_timer <> 0 And TimerDiff($siege_golems_soj_timer) < $SIEGE_GOLEMS_ECHO_DELAY_MS Then Return
 		If Not IsRecharged($SIEGE_GOLEMS_ARCANE_ECHO) Then Return
@@ -331,7 +553,13 @@ Func SiegeGolemsCastSpike()
 
 	If Not IsRecharged($SIEGE_GOLEMS_ARCANE_ECHO) Or Not IsRecharged($SIEGE_GOLEMS_SHIELD_OF_JUDGMENT) Then Return
 	If GetNearestEnemyToAgent(GetMyAgent(), $RANGE_SPELLCAST) == Null Then Return
+	If IsRecharged($SIEGE_GOLEMS_SHIELD_OF_ABSORPTION) And GetEnergy() >= 5 Then
+		UseSkillEx($SIEGE_GOLEMS_SHIELD_OF_ABSORPTION)
+		$siege_golems_soa_timer = TimerInit()
+		SiegeGolemsLogWrite('cast_soa', '', $SIEGE_GOLEMS_SHIELD_OF_ABSORPTION)
+	EndIf
 	UseSkillEx($SIEGE_GOLEMS_ARCANE_ECHO)
+	SiegeGolemsLogWrite('cast_ae', '', $SIEGE_GOLEMS_ARCANE_ECHO)
 	SiegeGolemsCastShieldOfJudgment($SIEGE_GOLEMS_SHIELD_OF_JUDGMENT)
 EndFunc
 
@@ -341,13 +569,54 @@ Func SiegeGolemsCastShieldOfJudgment($skillSlot)
 	If $foe == Null Then Return
 	UseSkill($skillSlot, $foe)
 	$siege_golems_soj_timer = TimerInit()
+	SiegeGolemsLogWrite('cast_soj', 'dist=' & Round(GetDistance(GetMyAgent(), $foe)), $skillSlot)
 EndFunc
 
 
 Func SiegeGolemsApproachTarget()
 	Local $me = GetMyAgent()
+	If IsCasting($me) Then Return
 	Local $foe = GetNearestEnemyToAgent($me, $RANGE_EARSHOT + 400)
 	If $foe == Null Then Return
 	If GetDistance($me, $foe) <= $RANGE_SPELLCAST Then Return
 	Move(DllStructGetData($foe, 'X'), DllStructGetData($foe, 'Y'))
+EndFunc
+
+
+Func SiegeGolemsLogInit()
+	$siege_golems_log_run = 0
+	Local $path = @ScriptDir & '/logs/siege_golems_debug-' & GetCharacterName() & '.csv'
+	$siege_golems_log_handle = FileOpen($path, $FO_OVERWRITE + $FO_CREATEPATH + $FO_UTF8)
+	$siege_golems_log_timer = TimerInit()
+	Info('Siege Golems CSV: ' & $path)
+	If $siege_golems_log_handle == -1 Then Return
+	FileWriteLine($siege_golems_log_handle, 'time_ms;run;event;energy;hp;map_id;x;y;casting;ps_age;soa_age;mantra_age;foes;nearest_dist;nearest_model;skill;note')
+EndFunc
+
+
+;~ Every line is flushed so the CSV survives a death or a killed bot process
+Func SiegeGolemsTimerAge($timer)
+	If $timer == 0 Then Return -1
+	Return Int(TimerDiff($timer))
+EndFunc
+
+
+Func SiegeGolemsLogWrite($eventName, $note = '', $skillSlot = -1)
+	If $siege_golems_log_handle == -1 Then Return
+	Local $me = GetMyAgent()
+	Local $nearestDistance = -1
+	Local $nearestModel = -1
+	Local $foe = GetNearestEnemyToAgent($me, $SIEGE_GOLEMS_ENGAGE_RANGE)
+	If $foe <> Null Then
+		$nearestDistance = Round(GetDistance($me, $foe))
+		$nearestModel = DllStructGetData($foe, 'ModelID')
+	EndIf
+	Local $safeNote = StringReplace(StringReplace($note, ';', ','), @CRLF, ' ')
+	FileWriteLine($siege_golems_log_handle, Int(TimerDiff($siege_golems_log_timer)) & ';' & $siege_golems_log_run & ';' & $eventName & ';' _
+		& Round(GetEnergy(), 1) & ';' & Round(DllStructGetData($me, 'HealthPercent'), 3) & ';' & GetMapID() & ';' _
+		& DllStructGetData($me, 'X') & ';' & DllStructGetData($me, 'Y') & ';' & (IsCasting($me) ? 1 : 0) & ';' _
+		& SiegeGolemsTimerAge($siege_golems_ps_timer) & ';' & SiegeGolemsTimerAge($siege_golems_soa_timer) & ';' _
+		& SiegeGolemsTimerAge($siege_golems_mantra_timer) & ';' & CountFoesInRangeOfAgent($me, $SIEGE_GOLEMS_ENGAGE_RANGE) & ';' _
+		& $nearestDistance & ';' & $nearestModel & ';' & $skillSlot & ';' & $safeNote)
+	FileFlush($siege_golems_log_handle)
 EndFunc
