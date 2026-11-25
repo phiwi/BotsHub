@@ -1639,7 +1639,7 @@
 					"Of Demon Slaying": true,
 					"Of Ogre Slaying": true,
 					"Of Dragon Slaying": true,
-					"Of Mastery (Item's attribute +1 - 20% chance while using skills)": false,
+					"Of Mastery (Item's attribute +1 - 20% chance while using skills)": true,
 					"Of Devotion (Health +45 while Enchanted)": false,
 					"Of Endurance (Health +45 while in a Stance)": false,
 					"Of Valor (Health +60 while Hexed)": false

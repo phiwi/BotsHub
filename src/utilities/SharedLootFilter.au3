@@ -162,13 +162,16 @@ Func SharedLootIsKeeper($item)
 
 	;~ A q8 max stat sword, focus or shield is worth a slot when it is inscribable, or old school and gold
 	If $req == 8 Then
+		Local $q8Rarity = GetRarity($item)
 		Local $q8Inscribable = IsInscribable($item)
-		Local $q8Gold = (GetRarity($item) == $RARITY_GOLD)
+		Local $q8Gold = ($q8Rarity == $RARITY_GOLD)
+		Local $q8Purple = ($q8Rarity == $RARITY_PURPLE)
 		Switch $itemType
 			Case $ID_TYPE_SWORD
 				If IsMaxStatsForReq($item) And ($q8Inscribable Or $q8Gold) Then Return True
 			Case $ID_TYPE_OFFHAND
-				If GetFocusEnergy($item) == 12 And ($q8Inscribable Or ($q8Gold And HasPerfectMods($item))) Then Return True
+				;~ Inscribable q8 foci only pay off in blue or gold, old school ones only as gold with perfect mods
+				If GetFocusEnergy($item) == 12 And (($q8Inscribable And Not $q8Purple) Or ($q8Gold And HasPerfectMods($item))) Then Return True
 			Case $ID_TYPE_SHIELD
 				If GetShieldArmor($item) == 16 And ($q8Inscribable Or ($q8Gold And HasPerfectMods($item))) Then Return True
 		EndSwitch
