@@ -100,12 +100,15 @@ EndFunc
 
 Func SetupPlayerMantidsFarm()
 	Info('Setting up player build skill bar')
-	If DllStructGetData(GetMyAgent(), 'Primary') == $ID_RANGER Then
-		LoadSkillTemplate($RA_MANTIDS_FARMER_SKILLBAR)
-		RandomSleep(250)
-	Else
+	If DllStructGetData(GetMyAgent(), 'Primary') <> $ID_RANGER Then
 		Warn('Should run this farm as ranger')
 		Return $FAIL
+	EndIf
+	If HeroHasTemplate(0, $RA_MANTIDS_FARMER_SKILLBAR) Then
+		Info('Mantids player: template already loaded, skipping')
+	Else
+		LoadSkillTemplate($RA_MANTIDS_FARMER_SKILLBAR)
+		RandomSleep(250)
 	EndIf
 	Return $SUCCESS
 EndFunc
@@ -117,9 +120,18 @@ Func SetupTeamMantidsFarm()
 	Info('Setting up team')
 	LeaveParty()
 	If AddHeroByProfession($ID_PARAGON, $ID_GENERAL_MORGAHN) == $FAIL Then Return $FAIL
-	LoadSkillTemplate($MANTIDS_HERO_SKILLBAR, 1)
-	RandomSleep(250)
-	DisableAllHeroSkills(1)
+	Local $morgahnIndex = GetHeroNumberByHeroID($ID_GENERAL_MORGAHN)
+	If $morgahnIndex == Null Then
+		Warn('Mantids team: Morgahn did not join')
+		Return $FAIL
+	EndIf
+	If HeroHasTemplate($morgahnIndex, $MANTIDS_HERO_SKILLBAR) Then
+		Info('Mantids Morgahn: template already loaded, skipping')
+	Else
+		LoadSkillTemplate($MANTIDS_HERO_SKILLBAR, $morgahnIndex)
+		RandomSleep(250)
+	EndIf
+	DisableAllHeroSkills($morgahnIndex)
 	Return $SUCCESS
 EndFunc
 
@@ -226,9 +238,21 @@ Func MantidsFarmLoop()
 
 	If IsPlayerDead() Then Return $FAIL
 	Info('Picking up loot')
-	PickUpItems()
+	MantidsLootSweep()
 	FindAndOpenChests()
 	Return $SUCCESS
+EndFunc
+
+
+;~ Loot can scatter out of pickup reach, so walk to the nearest remaining item and pick again until nothing is left
+Func MantidsLootSweep()
+	For $pass = 1 To 8
+		PickUpItems()
+		If IsPlayerDead() Then Return
+		Local $itemAgent = GetNearestItemToAgent(GetMyAgent())
+		If $itemAgent == Null Then Return
+		MoveTo(DllStructGetData($itemAgent, 'X'), DllStructGetData($itemAgent, 'Y'), 150)
+	Next
 EndFunc
 
 
