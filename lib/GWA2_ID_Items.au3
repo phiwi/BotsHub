@@ -1220,14 +1220,14 @@ Global Const $FARMED_TROPHIES[]				= [ _
 	$ID_DIESSA_CHALICE, $ID_GOLDEN_RIN_RELIC, $ID_SUPERB_CHARR_CARVING, _
 	$ID_CHUNK_OF_DRAKE_FLESH, $ID_SKALE_FIN, $ID_IBOGA_PETAL, _
 	$ID_DESTROYER_CORE, $ID_GLACIAL_STONE, $ID_SAURIAN_BONE, _
-	$ID_JADE_BRACELET, $ID_DARK_REMAINS, $ID_DEMONIC_REMAINS _
+	$ID_JADE_BRACELET, $ID_DARK_REMAINS, $ID_DEMONIC_REMAINS, $ID_ANCIENT_KAPPA_SHELL _
 ]
 Global Const $FARMED_TROPHIES_NAMES[]		= [ _
 	'Margonite Gemstone', 'Stygian Gemstone', 'Titan Gemstone', 'Torment Gemstone', _
 	'Diessa Chalice', 'Golden Rin Relic', 'Superb Charr Carving', _
 	'Chunk of Drake Flesh', 'Skale Fin', 'Iboga Petal', _
 	'Destroyer Core', 'Glacial Stone', 'Saurian Bone', _
-	'Jade Bracelet', 'Dark Remains', 'Demonic Remains' _
+	'Jade Bracelet', 'Dark Remains', 'Demonic Remains', 'Ancient Kappa Shell' _
 ]
 Global Const $FARMED_TROPHIES_NAMES_FROM_ID	= MapFromArrays($FARMED_TROPHIES, $FARMED_TROPHIES_NAMES)
 

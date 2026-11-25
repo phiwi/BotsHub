@@ -956,6 +956,7 @@
 			"Jade Bracelet": true,
 			"Dark Remains": true,
 			"Demonic Remains": true,
+			"Ancient Kappa Shell": true,
 			"Other trophies": true
 		},
 		"Tomes": {
@@ -2463,7 +2464,8 @@
 			"Saurian Bone": false,
 			"Jade Bracelet": false,
 			"Dark Remains": false,
-			"Demonic Remains": false
+			"Demonic Remains": false,
+			"Ancient Kappa Shell": false
 		}
 	},
 	"Sell items": {
@@ -3235,7 +3237,8 @@
 			"Saurian Bone": false,
 			"Jade Bracelet": false,
 			"Dark Remains": false,
-			"Demonic Remains": false
+			"Demonic Remains": false,
+			"Ancient Kappa Shell": true
 		},
 		"Scrolls": {
 			"Blue": true,
@@ -4249,6 +4252,7 @@
 			"Jade Bracelet": true,
 			"Dark Remains": true,
 			"Demonic Remains": true,
+			"Ancient Kappa Shell": false,
 			"Other trophies": true
 		},
 		"Tomes": {

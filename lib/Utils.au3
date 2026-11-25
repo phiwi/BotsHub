@@ -588,7 +588,7 @@ EndFunc
 
 
 ;~ Find and open chests in the given range (earshot by default)
-Func FindAndOpenChests($range = $RANGE_EARSHOT, $survivalFunction = Null, $blockedFunction = Null)
+Func FindAndOpenChests($range = $RANGE_EARSHOT, $survivalFunction = Null, $blockedFunction = Null, $shouldPickItem = DefaultShouldPickItem)
 	If FindInInventory($ID_LOCKPICK)[0] == 0 Then
 		WarnOnce('No lockpicks available to open chests')
 		Return Null
@@ -620,7 +620,7 @@ Func FindAndOpenChests($range = $RANGE_EARSHOT, $survivalFunction = Null, $block
 			RandomSleep(1000)
 			If IsPlayerDead() Then Return
 			$chests_map[DllStructGetData($agent, 'ID')] = 2
-			PickUpItems($survivalFunction, DefaultShouldPickItem, $RANGE_COMPASS, $blockedFunction)
+			PickUpItems($survivalFunction, $shouldPickItem, $RANGE_COMPASS, $blockedFunction)
 			$openedChest = True
 		EndIf
 	Next
