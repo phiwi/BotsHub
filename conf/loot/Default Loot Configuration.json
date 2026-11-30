@@ -1287,7 +1287,7 @@
 			"Show me the money (Improved sale value)": false,
 			"Weapon": {
 				"Strength and honor (Damage +15% while Health is above 50%)": false,
-				"Guided by fate (Damage +15% while Enchanted)": false,
+				"Guided by fate (Damage +15% while Enchanted)": true,
 				"Dance with death (Damage +15% while in a Stance)": false,
 				"Too much information (Damage +15% vs Hexed foes)": false,
 				"To the pain (Damage +15% Armor -10 while attacking)": false,
@@ -1451,14 +1451,14 @@
 					"Furious (Double Adrenaline on hit - Chance 10%)": false,
 					"Sundering (Armor penetration +20% - Chance 20%)": false,
 					"Vampiric 3 (Life Draining 3 Health regeneration -1)": false,
-					"Zealous (Energy gain on hit: 1 Energy regeneration: -1)": false
+					"Zealous (Energy gain on hit: 1 Energy regeneration: -1)": true
 				},
 				"Suffix - Handle": {
 					"of Fortitude (Health +30)": false,
 					"Of Defense (Armor +5)": false,
 					"Of Shelter (Armor +7 vs physical damage)": false,
 					"Of Warding (Armor +7 vs elemental damage)": false,
-					"Of Enchanting (Enchantments last 20% longer)": false,
+					"Of Enchanting (Enchantments last 20% longer)": true,
 					"Of The Warrior": false,
 					"Of The Ranger": false,
 					"Of The Necromancer": false,
