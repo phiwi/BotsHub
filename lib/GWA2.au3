@@ -1309,6 +1309,14 @@ Func GetRarity($item)
 EndFunc
 
 
+;~ Returns the display name of an item. The first wchar of the name string is its colour, which GetRarity reads.
+Func GetItemName($item)
+	Local $ptr = DllStructGetData($item, 'NameString')
+	If $ptr == 0 Then Return ''
+	Return MemoryRead(GetProcessHandle(), $ptr + 2, 'wchar[64]')
+EndFunc
+
+
 ;~ Tests if an item is identified.
 Func IsIdentified($item)
 	Return BitAND(DllStructGetData($item, 'Interaction'), 0x1) > 0

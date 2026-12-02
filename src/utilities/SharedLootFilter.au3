@@ -82,11 +82,29 @@ Func SharedLootFlagGoldValueKeeper($item)
 EndFunc
 
 
+;~ Cockatrice staves are always old school, so 20/20 is what makes them worth a slot at every requirement
+Func SharedLootIsCockatriceStaff($item)
+	If DllStructGetData($item, 'Type') <> $ID_TYPE_STAFF Then Return False
+	If IsInscribable($item) Then Return False
+	Local $req = GetItemReq($item)
+	If $req < 9 Or $req > 13 Then Return False
+	If Not StringInStr(GetItemName($item), 'Cockatrice') Then Return False
+	Local $modStruct = GetModStruct($item)
+	If Not $modStruct Then Return False
+	Local $hasHct20 = SharedLootHasInherentChance($modStruct, $STRUCT_INHERENT_HCT_IDENTIFIER) Or StringInStr($modStruct, $STRUCT_MOD_HCT_20) > 0
+	Local $hasHsr20 = SharedLootHasInherentChance($modStruct, $STRUCT_INHERENT_HSR_IDENTIFIER) Or StringInStr($modStruct, $STRUCT_MOD_HSR_20) > 0
+	If Not ($hasHct20 And $hasHsr20) Then Return False
+	Info('Cockatrice staff keeper: ' & GetItemName($item) & ' req ' & $req)
+	Return True
+EndFunc
+
+
 Func SharedLootIsKeeper($item)
 	Local $itemID = DllStructGetData($item, 'ModelID')
 
 	If IsTome($itemID) Then Return $itemID == $ID_DERVISH_ELITETOME
 	If IsArmorSalvageItem($item) Then Return SharedLootIsKeepableArmor($item)
+	If SharedLootIsCockatriceStaff($item) Then Return True
 	If Not IsWeapon($item) Then Return False
 
 	Local $itemType = DllStructGetData($item, 'type')
