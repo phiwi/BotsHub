@@ -258,10 +258,16 @@ Func KappaFarmLoop()
 
 	; Aggro and kill, South Side way - TODO
 	Info('Picking up loot')
-	PickUpItems(KappaCastDefensiveSkills)
-	FindAndOpenChests($RANGE_SPIRIT, KappaCastDefensiveSkills)
+	PickUpItems(KappaCastDefensiveSkills, KappaShouldPickItem)
+	FindAndOpenChests($RANGE_SPIRIT, KappaCastDefensiveSkills, Null, KappaShouldPickItem)
 	AdlibUnregister('KappaHealingSpam')
 	Return IsPlayerDead() ? $FAIL : $SUCCESS
+EndFunc
+
+
+Func KappaShouldPickItem($item)
+	If GetRarity($item) == $RARITY_GREEN Then Return False
+	Return DefaultShouldPickItem($item)
 EndFunc
 
 
