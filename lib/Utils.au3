@@ -3187,6 +3187,15 @@ Func _dlldisplay($struct, $fieldNames = Null)
 EndFunc
 
 
+;~ Only load skill template if character does not have it already
+Func LoadSkillTemplateIfNeeded($templateCode, $heroIndex = 0)
+	If HeroHasTemplate($heroIndex, $templateCode) Then Return True
+	Local $result = LoadSkillTemplate($templateCode, $heroIndex)
+	RandomSleep(250)
+	Return $result
+EndFunc
+
+
 ;~ Returns True if the hero (or player, heroIndex=0) already has all 8 skills matching the given template code.
 ;~ Avoids redundant LoadSkillTemplate calls and saves significant setup time across all farms.
 Func HeroHasTemplate($heroIndex, $templateCode)

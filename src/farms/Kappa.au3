@@ -147,19 +147,25 @@ Func SetupTeamKappaFarm()
 			Warn('Kappa team setup: party does not match the expected hero order')
 			Return $FAIL
 		EndIf
+	Else
+		Info('Kappa team: already assembled, skipping team setup')
 	EndIf
 
-	KappaLoadHeroBuild(1, $KAPPA_P1_HERO_SKILLBAR)
-	KappaLoadHeroBuild(2, $KAPPA_P2_HERO_SKILLBAR)
-	KappaLoadHeroBuild(3, $KAPPA_BIP_HERO_SKILLBAR)
-	KappaLoadHeroBuild(4, $KAPPA_DERVISH_HERO_SKILLBAR)
-	KappaLoadHeroBuild(5, $KAPPA_DERVISH_HERO_SKILLBAR)
-	KappaLoadHeroBuild(6, $KAPPA_DERVISH_HERO_SKILLBAR)
-	KappaLoadHeroBuild(7, $KAPPA_RANGER_HERO_SKILLBAR)
+	LoadSkillTemplateIfNeeded($KAPPA_P1_HERO_SKILLBAR, 1)
+	LoadSkillTemplateIfNeeded($KAPPA_P2_HERO_SKILLBAR, 2)
+	LoadSkillTemplateIfNeeded($KAPPA_BIP_HERO_SKILLBAR, 3)
+	LoadSkillTemplateIfNeeded($KAPPA_DERVISH_HERO_SKILLBAR, 4)
+	LoadSkillTemplateIfNeeded($KAPPA_DERVISH_HERO_SKILLBAR, 5)
+	LoadSkillTemplateIfNeeded($KAPPA_DERVISH_HERO_SKILLBAR, 6)
+	LoadSkillTemplateIfNeeded($KAPPA_RANGER_HERO_SKILLBAR, 7)
 	RandomSleep(250)
-	For $heroIndex = 1 To 7
-		DisableAllHeroSkills($heroIndex)
-	Next
+	DisableAllHeroSkills(1)
+	DisableAllHeroSkills(2)
+	DisableAllHeroSkills(3)
+	DisableAllHeroSkills(4)
+	DisableAllHeroSkills(5)
+	DisableAllHeroSkills(6)
+	DisableAllHeroSkills(7)
 	Return $SUCCESS
 EndFunc
 
@@ -171,16 +177,6 @@ Func KappaTeamIsAssembled()
 		If GetHeroNumberByHeroID($heroIDs[$index]) <> $index + 1 Then Return False
 	Next
 	Return True
-EndFunc
-
-
-Func KappaLoadHeroBuild($heroIndex, $templateCode)
-	If HeroHasTemplate($heroIndex, $templateCode) Then
-		Info('Kappa hero ' & $heroIndex & ': template already loaded, skipping')
-		Return
-	EndIf
-	LoadSkillTemplate($templateCode, $heroIndex)
-	RandomSleep(250)
 EndFunc
 
 
@@ -262,16 +258,10 @@ Func KappaFarmLoop()
 
 	; Aggro and kill, South Side way - TODO
 	Info('Picking up loot')
-	PickUpItems(KappaCastDefensiveSkills, KappaShouldPickItem)
-	FindAndOpenChests($RANGE_SPIRIT, KappaCastDefensiveSkills, Null, KappaShouldPickItem)
+	PickUpItems(KappaCastDefensiveSkills)
+	FindAndOpenChests($RANGE_SPIRIT, KappaCastDefensiveSkills)
 	AdlibUnregister('KappaHealingSpam')
 	Return IsPlayerDead() ? $FAIL : $SUCCESS
-EndFunc
-
-
-Func KappaShouldPickItem($item)
-	If GetRarity($item) == $RARITY_GREEN Then Return False
-	Return DefaultShouldPickItem($item)
 EndFunc
 
 
@@ -279,6 +269,7 @@ EndFunc
 Func KappaCastDefensiveSkills($useStormChaser = True)
 	Local Static $shadow_form_timer = Null
 	Local Static $dwarven_stability_timer = Null
+	Local Static $shroud_of_distress_timer = Null
 	;KappaHealPlayer()
 	KappaCurePlayer()
 	If $shadow_form_timer == Null Or TimerDiff($shadow_form_timer) > 20000 Then
@@ -296,9 +287,10 @@ Func KappaCastDefensiveSkills($useStormChaser = True)
 		EndIf
 		PingSleep(50)
 	EndIf
-	If GetEffectTimeRemaining($ID_SHROUD_OF_DISTRESS) <= 1500 Then
+	If $shroud_of_distress_timer == Null Or TimerDiff($shroud_of_distress_timer) > 62000 And GetEnergy() >= 10 Then
 		UseSkillEx($KAPPA_SHROUD_OF_DISTRESS)
 		PingSleep(50)
+		$shroud_of_distress_timer = TimerInit()
 	EndIf
 EndFunc
 
