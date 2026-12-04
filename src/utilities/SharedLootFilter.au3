@@ -99,6 +99,17 @@ Func SharedLootIsCockatriceStaff($item)
 EndFunc
 
 
+;~ The Underworld run enters the map with UseScroll, so that character has to keep the scroll in its bag
+Func SharedLootKeepsUwScroll($item)
+	If DllStructGetData($item, 'ModelID') <> $ID_UW_SCROLL Then Return False
+	Local $characterName = GetCharacterName()
+	If $characterName == '' Then $characterName = GetPlayerName(GetMyAgent())
+	Local $keep = $characterName = $shared_loot_uw_scroll_inventory_character
+	Info('Passage scroll to the Underworld: character "' & $characterName & '", keeping=' & $keep)
+	Return $keep
+EndFunc
+
+
 Func SharedLootIsKeeper($item)
 	Local $itemID = DllStructGetData($item, 'ModelID')
 
@@ -396,7 +407,7 @@ EndFunc
 Func SharedLootShouldStoreItem($item)
 	If DllStructGetData($item, 'Equipped') > 0 Then Return False
 	If DllStructGetData($item, 'Customized') <> 0 Then Return False
-	If DllStructGetData($item, 'ModelID') == $ID_UW_SCROLL And GetPlayerName(GetMyAgent()) == $shared_loot_uw_scroll_inventory_character Then Return False
+	If SharedLootKeepsUwScroll($item) Then Return False
 	If SharedLootShouldKeepItem($item) Then Return True
 	If IsWeapon($item) Then Return False
 	;~ Anything the filter would sell must not end up in the chest before the next sell

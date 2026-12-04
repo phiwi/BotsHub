@@ -74,6 +74,7 @@ Func ShouldStoreUnidentifiedGoldItem($item)
 	; gold-colored, cannot be identified, and so look like unidentified gold items.
 	If DllStructGetData($item, 'Equipped') > 0 Then Return False
 	If DllStructGetData($item, 'Customized') <> 0 Then Return False
+	If IsGoldScroll(DllStructGetData($item, 'ModelID')) Then Return False
 	Return IsUnidentifiedGoldItem($item) And Not IsArmorSalvageItem($item)
 EndFunc
 
