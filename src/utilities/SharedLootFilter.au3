@@ -157,7 +157,14 @@ Func SharedLootIsKeeper($item)
 
 	If $itemID == $ID_SUNSPEAR Then Return True
 
-	If $itemType == $ID_TYPE_SHIELD And SharedLootIsKeepableOsShield($item) Then Return True
+	If $itemType == $ID_TYPE_SHIELD Then
+		Local $name = GetItemName($item)
+		Local $isKappaShield = StringInStr($name, 'Kappa') > 0
+		If SharedLootIsKeepableOsShield($item, $isKappaShield) Then
+			If $isKappaShield Then Info('Kappa shield keeper: ' & $name & ' req ' & GetItemReq($item))
+			Return True
+		EndIf
+	EndIf
 
 	If ($itemID == $ID_IRIDESCENT_AEGIS Or $itemID == $ID_IRIDESCENT_AEGIS_COMMAND) And ($req == 8 Or $req == 9) And HasPerfectMods($item) Then Return True
 
@@ -250,11 +257,12 @@ EndFunc
 
 
 ;~ Old school shields are only worth keeping as gold q8/q9 with two valuable mods
-Func SharedLootIsKeepableOsShield($item)
+Func SharedLootIsKeepableOsShield($item, $anyRequirement = False)
 	If IsInscribable($item) Then Return False
 	If GetRarity($item) <> $RARITY_GOLD Then Return False
 	Local $req = GetItemReq($item)
-	If $req <> 8 And $req <> 9 Then Return False
+	If $req < 8 Or $req > 13 Then Return False
+	If Not $anyRequirement And $req > 9 Then Return False
 	Return HasPerfectMods($item)
 EndFunc
 
