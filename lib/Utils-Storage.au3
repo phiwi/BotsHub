@@ -373,9 +373,11 @@ Func DefaultShouldPickItem($item)
 	; Clarity rename
 	Local $cache = $inventory_management_cache
 	If $cache['@pickup.nothing'] Then Return False
-	If $cache['@pickup.everything'] Then Return True
 
 	Local $itemID = DllStructGetData(($item), 'ModelID')
+	If $itemID == $ID_STALKERS_RATION Or $itemID == $ID_BIRDS_EYE_COMPASS Then Return False
+
+	If $cache['@pickup.everything'] Then Return True
 	Local $rarity = GetRarity($item)
 
 	; ---------------------------------------- Money ----------------------------------------
