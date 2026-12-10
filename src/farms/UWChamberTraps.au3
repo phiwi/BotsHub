@@ -24,7 +24,7 @@ Opt('MustDeclareVars', True)
 
 #Region Configuration
 Global Const $UWCT_SKILLBAR         = 'OgUTMmLj5Z4uEUCJHlzyR4E3AA'
-Global Const $UWCT_WEAPON_SET       = 4
+Global Const $UWCT_WEAPON_SET       = 3
 
 ; Skill slot constants (1-based)
 Global Const $UWCT_TRAPPERS_SPEED   = 1
@@ -486,30 +486,46 @@ Func UWCTWaitForEnergySpot2($spotX, $spotY)
 EndFunc
 
 
+Func UWCTIsAatxe($agent)
+    If GetIsDead($agent) Then Return False
+    Local $modelID = DllStructGetData($agent, 'ModelID')
+    Return $modelID == $UWCT_AATXE_MODEL_ID Or $modelID == $UWCT_VENGEFUL_AATXE_MODEL_ID
+EndFunc
+
+
+; The pull has to touch the group, not just one straggler, so walk to the centre of the
+; Aatxe cluster instead of a point projected past the nearest foe.
 Func UWCTStepIntoAggroRange()
-    Local $me = GetMyAgent()
-    Local $foe = GetNearestEnemyToAgent($me)
-    If DllStructGetData($foe, 'ID') = 0 Then
-        Warn('UW CT: no enemy found to step into aggro range')
-        Return
-    EndIf
-
-    Local $myX = DllStructGetData($me, 'X')
-    Local $myY = DllStructGetData($me, 'Y')
-    Local $dx = DllStructGetData($foe, 'X') - $myX
-    Local $dy = DllStructGetData($foe, 'Y') - $myY
-    Local $dist = Sqrt($dx * $dx + $dy * $dy)
-    If $dist < 1 Then Return
-    Local $destX = $myX + ($dx / $dist) * ($dist + 1500)
-    Local $destY = $myY + ($dy / $dist) * ($dist + 1500)
-
-    Local $t = TimerInit()
-    While CountFoesInRangeOfAgent(GetMyAgent(), $MOB_AGGRO_RANGE) == 0 And TimerDiff($t) < 12000
+    Local $deadlock = TimerInit()
+    While TimerDiff($deadlock) < 15000
         If Not IsPlayerAlive() Then Return
-        Move($destX, $destY)
-        RandomSleep(200)
+        Local $me = GetMyAgent()
+        Local $nearest = GetNearestAgentToAgent($me, $ID_AGENT_TYPE_NPC, $RANGE_COMPASS, UWCTIsAatxe)
+        If DllStructGetData($nearest, 'ID') == 0 Then
+            Warn('UW CT: no Aatxe found to step into aggro range')
+            Return
+        EndIf
+
+        Local $nearestX = DllStructGetData($nearest, 'X')
+        Local $nearestY = DllStructGetData($nearest, 'Y')
+        Local $sumX = 0, $sumY = 0, $members = 0
+        For $agent In GetAgentArray($ID_AGENT_TYPE_NPC)
+            If Not UWCTIsAatxe($agent) Then ContinueLoop
+            If GetDistanceToPoint($agent, $nearestX, $nearestY) > $RANGE_EARSHOT Then ContinueLoop
+            $sumX += DllStructGetData($agent, 'X')
+            $sumY += DllStructGetData($agent, 'Y')
+            $members += 1
+        Next
+
+        Local $centreX = $sumX / $members
+        Local $centreY = $sumY / $members
+        If GetDistanceToPoint($me, $centreX, $centreY) < $RANGE_NEARBY Then
+            Info('UW CT: ' & $members & ' Aatxes in the cluster, ' & CountFoesInRangeOfAgent($me, $MOB_AGGRO_RANGE, UWCTIsAatxe) & ' within aggro range')
+            Return
+        EndIf
+        MoveTo($centreX, $centreY, $RANGE_ADJACENT)
     WEnd
-    CancelAction()
+    Warn('UW CT: could not reach the Aatxe group within 15 s')
 EndFunc
 
 
