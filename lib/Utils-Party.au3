@@ -40,6 +40,7 @@ Func CaptureCurrentTeamToSettings()
 		$run_options_cache['team.hero_' & $heroIndex & '_build'] = $buildCode
 	Next
 	RefreshTeamTabFromSettings()
+	SaveTeamOptionsToRunConfiguration()
 EndFunc
 
 

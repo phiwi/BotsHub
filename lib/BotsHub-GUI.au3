@@ -705,6 +705,7 @@ Func GuiMainButtonHandler()
 		Case $GUI_EVENT_CLOSE
 			; restore rendering in case it was disabled
 			EnableRendering()
+			SaveTeamOptionsToRunConfiguration()
 			Exit
 		Case Else
 			MsgBox(0, 'Error', 'This button is not coded yet.')
@@ -912,6 +913,30 @@ Func GuiTeamTabButtonHandler()
 		Case Else
 			MsgBox(0, 'Error', 'This button is not coded yet.')
 	EndSwitch
+	SaveTeamOptionsToRunConfiguration()
+EndFunc
+
+
+;~ The team tab is the team the next session starts with, so every edit goes straight to the active configuration file
+Func SaveTeamOptionsToRunConfiguration()
+	Local $configurationName = GUICtrlRead($gui_combo_configchoice)
+	If $configurationName == '' Then Return
+	Local $filePath = @ScriptDir & '/conf/farm/' & $configurationName & '.json'
+	If Not FileExists($filePath) Then Return
+
+	Local $configFile = FileOpen($filePath, $FO_READ + $FO_UTF8)
+	Local $jsonObject = _JSON_Parse(FileRead($configFile))
+	FileClose($configFile)
+	If Not IsMap($jsonObject) Then Return
+
+	For $key In MapKeys($run_options_cache)
+		If StringLeft($key, 5) <> 'team.' Then ContinueLoop
+		_JSON_addChangeDelete($jsonObject, $key, $run_options_cache[$key])
+	Next
+
+	$configFile = FileOpen($filePath, $FO_OVERWRITE + $FO_UTF8)
+	FileWrite($configFile, _JSON_Generate($jsonObject))
+	FileClose($configFile)
 EndFunc
 
 
