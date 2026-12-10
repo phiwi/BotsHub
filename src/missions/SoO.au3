@@ -29,7 +29,7 @@ Opt('MustDeclareVars', True)
 
 ; ==== Constants ====
 Global Const $SOO_FARM_INFORMATIONS = 'For best results, do not cheap out on heroes' & @CRLF _
-	& 'Testing was done with a ROJ monk and an adapted mesmerway (1esurge replaced by a ROJ, inept replaced by blinding surge)' & @CRLF _
+	& 'Team: Master of Whispers, Livia, Gwen, Olias, Norgu, Xandra and Razah' & @CRLF _
 	& 'I recommend using a range build to avoid pulling extra groups in crowded rooms' & @CRLF _
 	& '45mn average in NM' & @CRLF _
 	& '60mn average in HM with cons (automatically used if HM is on)'
@@ -87,19 +87,19 @@ Global Const $SOO_POWERSTONE_MALUS_THRESHOLD = -44
 Global Const $SOO_POWERSTONE_BOSS_MAX_USES = 2
 Global Const $SOO_POWERSTONE_COOLDOWN_MS = 5000
 
-Global Const $SOO_HERO_GWEN_TEMPLATE = 'OQNEAawD2C9CgAyBlnRCMBMChGB' ; Inep + Frust
-Global Const $SOO_HERO_NORGU_TEMPLATE = 'OQhkAoC8AGKDNAna6me5gMAH4iB'
-Global Const $SOO_HERO_RAZAH_TEMPLATE = 'OQhkAoC8AGKzJAna6me5gMgG4iB'
-Global Const $SOO_HERO_MOW_TEMPLATE = 'OANTY0G/QKuqB0jY67jQLqqqeA' ; Healer's Boon Hybrid
+Global Const $SOO_HERO_MOW_TEMPLATE = 'OAljUwGopSUBHVyBoBVVbh4B1YA'
+Global Const $SOO_HERO_LIVIA_TEMPLATE = 'OAhjQoGYIP3hhWVVaO5EeDzxJ'
+Global Const $SOO_HERO_GWEN_TEMPLATE = 'OQNEAqwD2ycC0AmupXOIDQEQj'
+Global Const $SOO_HERO_OLIAS_TEMPLATE = 'OAhjUwGYoSUBHVoBbhVVWbTODTA'
+Global Const $SOO_HERO_NORGU_TEMPLATE = 'OQNEAqwD2ycCwpmupXOIDcBQj'
+Global Const $SOO_HERO_XANDRA_TEMPLATE = 'OACiAyk8gNtePuwJ00ZOPLYA'
+Global Const $SOO_HERO_RAZAH_TEMPLATE = 'OQNEAqwD2ycCaCmupXOIDMEQj'
 Global Const $SOO_HERO_JIN_TEMPLATE = 'OgUUY5LijsSuS4G/GfGghQH0GOBA'
 
 
 Global Const $SOO_HERO_DUNKORO_TEMPLATE = 'OwAT44XA5xndPwrUfXSX8iU9BA' ; RoJ + Command
 
-Global Const $SOO_HERO_OLIAS_TEMPLATE = 'OAhkQoG4hEyzdoqe9EeSzJ3ws6B' ;BiP
-Global Const $SOO_HERO_LIVIA_TEMPLATE = 'OANDUshvSxMVBoBnObhaR1DBEA' ;Death Prot
 Global Const $SOO_HERO_ZHED_TEMPLATE = 'OgVDIJycO5gwxV9bo0GCXgiA' ; BlindingS + Dom
-Global Const $SOO_HERO_XANDRA_TEMPLATE = 'OACiAyk8gNdmWvHX4Eae2QuA'
 
 
 Global Const $SOO_HERO_VEKK_TEMPLATE = 'OgNCw8zTtgksS0i1j62dNgA' ; Ether Renewal Prot
@@ -109,36 +109,33 @@ Global Const $SOO_HERO_TAHLKORA_TEMPLATE = 'OwAT02XC1pecXn+XkuoRbTzQAA'
 
 
 
-Global Const $SOO_SLOT1_HERO_ID = $ID_GWEN
-Global Const $SOO_SLOT1_HERO_NAME = 'Gwen'
-Global Const $SOO_SLOT1_HERO_TEMPLATE = $SOO_HERO_GWEN_TEMPLATE
+Global Const $SOO_SLOT1_HERO_ID = $ID_MASTER_OF_WHISPERS
+Global Const $SOO_SLOT1_HERO_NAME = 'Master of Whispers'
+Global Const $SOO_SLOT1_HERO_TEMPLATE = $SOO_HERO_MOW_TEMPLATE
 
-Global Const $SOO_SLOT2_HERO_ID = $ID_NORGU
-Global Const $SOO_SLOT2_HERO_NAME = 'Norgu'
-Global Const $SOO_SLOT2_HERO_TEMPLATE = $SOO_HERO_NORGU_TEMPLATE
+Global Const $SOO_SLOT2_HERO_ID = $ID_LIVIA
+Global Const $SOO_SLOT2_HERO_NAME = 'Livia'
+Global Const $SOO_SLOT2_HERO_TEMPLATE = $SOO_HERO_LIVIA_TEMPLATE
 
-Global Const $SOO_SLOT3_HERO_ID = $ID_RAZAH
-Global Const $SOO_SLOT3_HERO_NAME = 'Razah'
-Global Const $SOO_SLOT3_HERO_TEMPLATE = $SOO_HERO_RAZAH_TEMPLATE
+Global Const $SOO_SLOT3_HERO_ID = $ID_GWEN
+Global Const $SOO_SLOT3_HERO_NAME = 'Gwen'
+Global Const $SOO_SLOT3_HERO_TEMPLATE = $SOO_HERO_GWEN_TEMPLATE
 
-Global Const $SOO_SLOT4_HERO_ID = $ID_XANDRA
-Global Const $SOO_SLOT4_HERO_NAME = 'Xandra'
-Global Const $SOO_SLOT4_HERO_TEMPLATE = $SOO_HERO_XANDRA_TEMPLATE
+Global Const $SOO_SLOT4_HERO_ID = $ID_OLIAS
+Global Const $SOO_SLOT4_HERO_NAME = 'Olias'
+Global Const $SOO_SLOT4_HERO_TEMPLATE = $SOO_HERO_OLIAS_TEMPLATE
 
-Global Const $SOO_SLOT5_HERO_ID = $ID_OLIAS
-Global Const $SOO_SLOT5_HERO_NAME = 'Olias'
-Global Const $SOO_SLOT5_HERO_TEMPLATE = $SOO_HERO_OLIAS_TEMPLATE
+Global Const $SOO_SLOT5_HERO_ID = $ID_NORGU
+Global Const $SOO_SLOT5_HERO_NAME = 'Norgu'
+Global Const $SOO_SLOT5_HERO_TEMPLATE = $SOO_HERO_NORGU_TEMPLATE
 
-;~ Global Const $SOO_SLOT6_HERO_ID = $ID_DUNKORO
-;~ Global Const $SOO_SLOT6_HERO_NAME = 'Dunkoro'
-;~ Global Const $SOO_SLOT6_HERO_TEMPLATE = $SOO_HERO_DUNKORO_TEMPLATE
-Global Const $SOO_SLOT6_HERO_ID = $ID_LIVIA
-Global Const $SOO_SLOT6_HERO_NAME = 'Livia'
-Global Const $SOO_SLOT6_HERO_TEMPLATE = $SOO_HERO_LIVIA_TEMPLATE
+Global Const $SOO_SLOT6_HERO_ID = $ID_XANDRA
+Global Const $SOO_SLOT6_HERO_NAME = 'Xandra'
+Global Const $SOO_SLOT6_HERO_TEMPLATE = $SOO_HERO_XANDRA_TEMPLATE
 
-Global Const $SOO_SLOT7_HERO_ID = $ID_OGDEN
-Global Const $SOO_SLOT7_HERO_NAME = 'Ogden Stonehealer'
-Global Const $SOO_SLOT7_HERO_TEMPLATE = $SOO_HERO_OGDEN_TEMPLATE
+Global Const $SOO_SLOT7_HERO_ID = $ID_RAZAH
+Global Const $SOO_SLOT7_HERO_NAME = 'Razah'
+Global Const $SOO_SLOT7_HERO_TEMPLATE = $SOO_HERO_RAZAH_TEMPLATE
 
 Global $soo_farm_setup = False
 Global $soo_consecutive_run_failures = 0
