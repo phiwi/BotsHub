@@ -1256,6 +1256,10 @@ Func ClearSoOFloor2()
 				; Braziers already lit — sweep exit corridor and go straight to exit.
 				Info('Recovery: braziers already lit, sweeping corridor to exit')
 				MoveAggroAndKillInRange(-9358, -12411, 'Recovery: torch room center', $PLAYER_AGGRO_RANGE)
+				; The second room's braziers need the torch that dropped when we died here
+				MoveTo(-8912, -13586)
+				RandomSleep(500)
+				PickUpTorch()
 				MoveAggroAndKillInRange(-10500, -9600, 'Recovery: step 9', $PLAYER_AGGRO_RANGE)
 				MoveAggroAndKillInRange(-11000, -7800, 'Recovery: step 10', $PLAYER_AGGRO_RANGE)
 				MoveAggroAndKillInRange(-11000, -6000, 'Recovery: step 11 exit', $PLAYER_AGGRO_RANGE)
@@ -1487,6 +1491,7 @@ Func ClearSoOFloor2()
 		Move(-19300, -8200)
 		RandomSleep(2000)
 		$mapLoaded = WaitMapLoading($ID_SHARDS_OF_ORR_LVL_3)
+		If Not $mapLoaded Then Warn('SoO floor 2: dungeon door did not open, the braziers are probably still dark')
 	WEnd
 	Return SoOIsRunFailed() ? $FAIL : $SUCCESS
 EndFunc
