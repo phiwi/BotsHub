@@ -31,6 +31,7 @@ Global Const $KILROY_FARM_INFORMATIONS = 'This bot runs the Kilroy Stonekins Pun
 	& 'Thunderfists Brass Knuckles +15^-5e, vampiric, of Shelter (customized)' & @CRLF _
 	& 'As much in Dagger Mastery and your primary attribute as possible' & @CRLF _
 	& 'Consumables: pumpkin pie, cupcakes can be used' & @CRLF _
+	& 'Assassin only, the build is loaded automatically, hard mode is switched off' & @CRLF _
 	& 'IMPORTANT: this bot has not been proven survival safe yet'
 ; Average duration ~TBD
 Global Const $KILROY_FARM_DURATION = (6 * 60 + 40) * 1000
@@ -38,6 +39,7 @@ Global Const $KILROY_MAX_FARM_DURATION = 8 * 60 * 1000
 Global Const $KILROY_ACCEPT_REWARD = 0x835807
 Global Const $KILROY_START_QUEST = 0x835803
 Global Const $KILRAY_ACCEPT_QUEST = 0x835801
+Global Const $KILROY_SKILLBAR = 'Owpi0xjMdTOG6c9t19dARTWDCA'
 
 ; Skill Bar Variables
 Global Const $SKILLBAR_BRAWLING_BLOCK = 1
@@ -60,10 +62,27 @@ Func KilroyFarm()
 EndFunc
 
 
+;~ The punching build is the only one that works, and only as an assassin in normal mode
+Func SetupKilroyPlayer()
+	If DllStructGetData(GetMyAgent(), 'Primary') <> $ID_ASSASSIN Then
+		Error('Should run this farm as assassin')
+		Return $FAIL
+	EndIf
+	If HeroHasTemplate(0, $KILROY_SKILLBAR) Then
+		Info('Kilroy player: template already loaded, skipping')
+		Return $SUCCESS
+	EndIf
+	LoadSkillTemplate($KILROY_SKILLBAR)
+	RandomSleep(250)
+	Return $SUCCESS
+EndFunc
+
+
 ;~ Deal with the quest shenanigans: take quest, take reward ...
 Func ManageKilroyQuest()
 	DistrictTravel($ID_GUNNARS_HOLD, $district_name)
-	SwitchToHardModeIfEnabled()
+	If SetupKilroyPlayer() == $FAIL Then Return $FAIL
+	SwitchMode($ID_NORMAL_MODE)
 	If IsQuestReward($ID_QUEST_KILROYS_PUNCH_OUT_EXTRAVAGANZA) Then
 		Info('Quest Reward Found! Gathering Quest Reward')
 		MoveTo(17280, -4850)
