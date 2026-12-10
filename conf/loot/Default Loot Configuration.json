@@ -3236,7 +3236,7 @@
 			"Glacial Stone": false,
 			"Saurian Bone": false,
 			"Jade Bracelet": false,
-			"Dark Remains": false,
+			"Dark Remains": true,
 			"Demonic Remains": false,
 			"Ancient Kappa Shell": true
 		},
@@ -4250,7 +4250,7 @@
 			"Glacial Stone": false,
 			"Saurian Bone": false,
 			"Jade Bracelet": true,
-			"Dark Remains": true,
+			"Dark Remains": false,
 			"Demonic Remains": true,
 			"Ancient Kappa Shell": false,
 			"Other trophies": true
