@@ -173,8 +173,6 @@ Func SharedLootIsKeeper($item)
 
 	If $MAP_ULTRA_RARE_WEAPONS[$itemID] <> Null Then Return True
 
-	If $itemID == $ID_GLACIAL_BLADE Or $itemID == $ID_GLACIAL_BLADES Then Return True
-
 	If $itemID >= $ID_BONE_DRAGON_STAFF_DOMINATION And $itemID <= $ID_BONE_DRAGON_STAFF_CHANNELING Then Return True
 
 	;~ Green uniques are junk except on the farms that exist to farm them
