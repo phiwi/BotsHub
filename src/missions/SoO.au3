@@ -83,6 +83,9 @@ Global Const $SOO_CONSECUTIVE_FAIL_GUARD_COOLDOWN_MS = 45000
 Global Const $SOO_EXPLORE_ESCAPE_ATTEMPTS = 2
 Global Const $SOO_EXPLORE_ESCAPE_WAIT_MS = 3500
 Global Const $SOO_TEMPLATE_LOAD_RETRIES = 3
+Global Const $SOO_POWERSTONE_MALUS_THRESHOLD = -44
+Global Const $SOO_POWERSTONE_BOSS_MAX_USES = 2
+Global Const $SOO_POWERSTONE_COOLDOWN_MS = 5000
 
 Global Const $SOO_HERO_GWEN_TEMPLATE = 'OQNEAawD2C9CgAyBlnRCMBMChGB' ; Inep + Frust
 Global Const $SOO_HERO_NORGU_TEMPLATE = 'OQhkAoC8AGKDNAna6me5gMAH4iB'
@@ -155,12 +158,22 @@ Global $soo_celerity_last_floor_only = False
 Global $soo_current_floor = 0
 Global $soo_boss_summon_sickness_seen = False
 Global $soo_boss_summon_last_attempt = TimerInit()
+Global $soo_powerstones_used = 0
+Global $soo_boss_powerstones_used = 0
+Global $soo_floor_powerstone_used = False
+Global $soo_powerstone_limit_reached = False
+Global $soo_powerstone_unavailable = False
+Global $soo_powerstone_last_use = 0
 
 
 ;~ SoO-specific run failure check: fails when player reaches -60% death penalty,
 ;~ not based on a fixed wipe count. This allows the bot to recover from wipes
 ;~ as long as morale consumables keep the DP below -60%.
 Func SoOIsRunFailed()
+	If $soo_powerstone_limit_reached Then
+		Notice('Fendi Nin: deep death penalty again with both Powerstones of Courage spent, run is considered failed.')
+		Return True
+	EndIf
 	If GetMorale() <= -60 Then
 		Notice('Player reached -60% death penalty, run is considered failed.')
 		Return True
@@ -401,7 +414,7 @@ EndFunc
 
 
 Func SoOLogConsetSummary()
-	Info('SoO con summary: Grails=' & $soo_grails_used & '  Armors=' & $soo_armors_used & '  Essences=' & $soo_essences_used)
+	Info('SoO con summary: Grails=' & $soo_grails_used & '  Armors=' & $soo_armors_used & '  Essences=' & $soo_essences_used & '  Powerstones=' & $soo_powerstones_used)
 EndFunc
 
 
@@ -1025,6 +1038,12 @@ EndFunc
 ;~ Farm loop
 Func SoOFarmLoop()
 	SoOResetConsetCounters()
+	$soo_powerstones_used = 0
+	$soo_boss_powerstones_used = 0
+	$soo_floor_powerstone_used = False
+	$soo_powerstone_limit_reached = False
+	$soo_powerstone_unavailable = False
+	$soo_powerstone_last_use = 0
 	GetRewardRefreshAndTakeSoOQuest()
 	ResetFailuresCounter()
 	AdlibRegister('TrackPartyStatus', 10000)
@@ -1104,6 +1123,7 @@ Func ClearSoOFloor1()
 	Info('------------------------------------')
 	Info('First floor')
 	$soo_current_floor = 1
+	$soo_floor_powerstone_used = False
 	SoODeployLegionnaireCrystal()
 	Local $floor1BlessingTaken = False
 	Local $floor1RecoveryPasses = 0
@@ -1120,6 +1140,7 @@ Func ClearSoOFloor1()
 		SoOWaitUntilPartyAlive()
 		If SoOConsetsActive() And Not IsQuestReward($ID_QUEST_LOST_SOULS) Then SoOUseConset()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 		If $floor1BlessingTaken Then
 			$floor1RecoveryPasses += 1
 			If $floor1RecoveryPasses > $SOO_FLOOR1_MAX_RECOVERY_PASSES Then
@@ -1158,6 +1179,7 @@ Func ClearSoOFloor1()
 		CancelAllHeroes()
 		SoOWaitUntilPartyAlive()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 		; too close to walls
 		SoOMoveAggroAndKill(7300, 12200, '', $SOO_AGGRO_RANGE)
 		SoOMoveAggroAndKill(6300, 10400, 'Killing boss for key', $SOO_AGGRO_RANGE)
@@ -1183,6 +1205,7 @@ Func ClearSoOFloor1()
 		CancelAllHeroes()
 		SoOWaitUntilPartyAlive()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 		; Poison trap between 1, 2 and 3
 		SoOMoveAggroAndKill(14000, 7400, '1', $SOO_AGGRO_RANGE)
 		SoOMoveAggroAndKill(14400, 6000, '2', $SOO_AGGRO_RANGE)
@@ -1223,6 +1246,8 @@ EndFunc
 Func ClearSoOFloor2()
 	Info('------------------------------------')
 	Info('Second floor')
+	$soo_current_floor = 2
+	$soo_floor_powerstone_used = False
 	If SoOConsetsActive() Then SoOUseConset()
 	SoODeployLegionnaireCrystal()
 
@@ -1232,6 +1257,7 @@ Func ClearSoOFloor2()
 		If CheckStuck('SoO Floor 2 - First Room', $MAX_SOO_FARM_DURATION) == $FAIL Then Return $FAIL
 		WaitUntilPartyAlive()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 		UseSummoningStone()
 		SoOTakeBlessingAt(-14076, -19457)
 
@@ -1376,6 +1402,7 @@ Func ClearSoOFloor2()
 		If CheckStuck('SoO Floor 2 - Second Room', $MAX_SOO_FARM_DURATION) == $FAIL Then Return $FAIL
 		WaitUntilPartyAlive()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 		UseSummoningStone()
 
 		Local $shrineRecovered = False
@@ -1502,6 +1529,7 @@ Func ClearSoOFloor3()
 	Info('------------------------------------')
 	Info('Third floor')
 	$soo_current_floor = 3
+	$soo_floor_powerstone_used = False
 	SoODeployLegionnaireCrystal()
 
 	While Not SoOIsRunFailed() And Not IsAgentInRange(GetMyAgent(), 1100, 7100, 1250)
@@ -1510,6 +1538,7 @@ Func ClearSoOFloor3()
 		SoOWaitUntilPartyAlive()
 		If SoOConsetsActive() And Not IsQuestReward($ID_QUEST_LOST_SOULS) Then SoOUseConset()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 		SoOTakeBlessingAt(17544, 18810)
 
 		SoOFlagMoveAggroAndKill(16337, 16366, '1', $SOO_AGGRO_RANGE)
@@ -1541,6 +1570,7 @@ Func ClearSoOFloor3()
 		SoOWaitUntilPartyAlive()
 		If SoOConsetsActive() And Not IsQuestReward($ID_QUEST_LOST_SOULS) Then SoOUseConset()
 		UseMoraleConsumableIfNeeded()
+		SoOHandleFloorPowerstoneOfCourage()
 
 		If $soo_floor3_torch_sequence_done Then
 			Info('Torch sequence already done, heading directly to portal')
@@ -1725,6 +1755,7 @@ EndFunc
 Func SoOFinalFightConsetUptimeTick()
 	If Not $soo_floor3_final_fight_conset_uptime Then Return
 	If IsQuestReward($ID_QUEST_LOST_SOULS) Then Return
+	SoOHandleBossPowerstoneOfCourage()
 	SoOMaintainBossSummon()
 	If Not SoOConsetsActive() Then Return
 	SoOUseConset()
@@ -1743,6 +1774,51 @@ Func SoOMaintainBossSummon()
 		$soo_boss_summon_sickness_seen = False
 		$soo_boss_summon_last_attempt = TimerInit()
 	EndIf
+EndFunc
+
+
+;~ Powerstone of Courage revives the whole party and wipes its death penalty, so it is spent as soon
+;~ as one of our own members passes -44% DP. Returns True when a stone was actually used.
+Func SoOUsePowerstoneOfCourage($context)
+	If TimerDiff($soo_powerstone_last_use) < $SOO_POWERSTONE_COOLDOWN_MS Then Return False
+	If Not SoOAnyPartyMemberAtDeepMalus() Then Return False
+	$soo_powerstone_last_use = TimerInit()
+	If UseItemFromInventory($ID_POWERSTONE_OF_COURAGE, True) == $FAIL Then
+		If Not $soo_powerstone_unavailable Then Warn('SoO powerstone: no Powerstone of Courage in the inventory, the death penalty cannot be cleared')
+		$soo_powerstone_unavailable = True
+		Return False
+	EndIf
+	$soo_powerstone_unavailable = False
+	$soo_powerstones_used += 1
+	Info('SoO powerstone: ' & $context & ' - death penalty above ' & Abs($SOO_POWERSTONE_MALUS_THRESHOLD) & '% - used Powerstone of Courage (' & $soo_powerstones_used & ' this run)')
+	Return True
+EndFunc
+
+
+;~ One stone per floor, on top of the two the Fendi Nin fight gets
+Func SoOHandleFloorPowerstoneOfCourage()
+	If $soo_floor_powerstone_used Then Return
+	If Not SoOAnyPartyMemberAtDeepMalus() Then Return
+	If SoOUsePowerstoneOfCourage('floor ' & $soo_current_floor) Then $soo_floor_powerstone_used = True
+EndFunc
+
+
+;~ Fendi Nin has its own two charges, a third deep death penalty means the run cannot recover
+Func SoOHandleBossPowerstoneOfCourage()
+	If $soo_powerstone_limit_reached Then Return
+	If $soo_boss_powerstones_used >= $SOO_POWERSTONE_BOSS_MAX_USES Then
+		If SoOAnyPartyMemberAtDeepMalus() Then $soo_powerstone_limit_reached = True
+		Return
+	EndIf
+	If SoOUsePowerstoneOfCourage('Fendi Nin') Then $soo_boss_powerstones_used += 1
+EndFunc
+
+
+Func SoOAnyPartyMemberAtDeepMalus()
+	For $i = 0 To GetHeroCount()
+		If GetMorale($i) <= $SOO_POWERSTONE_MALUS_THRESHOLD Then Return True
+	Next
+	Return False
 EndFunc
 
 
