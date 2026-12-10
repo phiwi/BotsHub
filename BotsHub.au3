@@ -127,6 +127,7 @@ Opt('MustDeclareVars', True)
 #include 'src/utilities/ConsetBuyer.au3'
 #include 'src/utilities/DustBuyer.au3'
 #include 'src/utilities/FeatherBuyer.au3'
+#include 'src/utilities/GraniteBuyer.au3'
 #include 'src/utilities/IronBuyer.au3'
 #include 'src/utilities/OmniFarmer.au3'
 #include 'src/utilities/PathActionRecorder.au3'
@@ -660,6 +661,7 @@ Func FillFarmMap()
 	AddFarmToFarmMap(	'Buying Dust',					DustBuyerFarm,					5,					$DUST_BUYER_DURATION)
 	AddFarmToFarmMap(	'Buying All',					BuyAllFarm,					5,					$BUY_ALL_DURATION)
 	AddFarmToFarmMap(	'Buying Feathers',				FeatherBuyerFarm,				5,					$FEATHER_BUYER_DURATION)
+	AddFarmToFarmMap(	'Buying Granite',				GraniteBuyerFarm,				5,					$GRANITE_BUYER_DURATION)
 	AddFarmToFarmMap(	'Buying Iron',					IronBuyerFarm,					5,					$IRON_BUYER_DURATION)
 	AddFarmToFarmMap(	'Buying Consets',				ConsetBuyerFarm,				5,					$CONSET_BUY_DURATION)
 	AddFarmToFarmMap(	'Path Recorder',					PathActionRecorderFarm,			0,					$PATH_ACTION_RECORDER_DURATION)
