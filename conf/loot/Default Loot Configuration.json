@@ -3245,8 +3245,8 @@
 			"Gold": {
 				"Passage Scroll to the Fissure of Woe": false,
 				"Passage Scroll to the Underworld": false,
-				"Passage Scroll to the Deep": false,
-				"Passage Scroll to Urgozs Warren": false,
+				"Passage Scroll to the Deep": true,
+				"Passage Scroll to Urgozs Warren": true,
 				"Other gold scrolls": true
 			}
 		},
@@ -4286,8 +4286,8 @@
 			"Gold": {
 				"Passage Scroll to the Fissure of Woe": true,
 				"Passage Scroll to the Underworld": true,
-				"Passage Scroll to the Deep": true,
-				"Passage Scroll to Urgozs Warren": true,
+				"Passage Scroll to the Deep": false,
+				"Passage Scroll to Urgozs Warren": false,
 				"Other gold scrolls": false
 			}
 		},
