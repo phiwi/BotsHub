@@ -25,13 +25,13 @@
 Opt('MustDeclareVars', True)
 
 ; ==== Constants ====
-Global Const $IRON_BUYER_DURATION = 10 * 60 * 1000
-Global Const $IRON_BUYER_GOLD_WITHDRAW = 40000
+Global Const $IRON_BUYER_DURATION = 20 * 60 * 1000
+Global Const $IRON_BUYER_GOLD_WITHDRAW = 80000
 Global Const $IRON_BUYER_BATCH_SIZE = 10
-Global Const $IRON_BUYER_BATCHES = 100
+Global Const $IRON_BUYER_BATCHES = 200
 
 
-;~ Main method: buy 1000 iron ingots and stash them
+;~ Main method: buy 2000 iron ingots and stash them
 Func IronBuyerFarm()
 	Info('Iron Buyer starting')
 	TravelToOutpost($ID_EYE_OF_THE_NORTH, $district_name)

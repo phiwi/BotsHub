@@ -25,13 +25,13 @@
 Opt('MustDeclareVars', True)
 
 ; ==== Constants ====
-Global Const $FEATHER_BUYER_DURATION = 10 * 60 * 1000
-Global Const $FEATHER_BUYER_GOLD_WITHDRAW = 80000
+Global Const $FEATHER_BUYER_DURATION = 20 * 60 * 1000
+Global Const $FEATHER_BUYER_GOLD_WITHDRAW = 160000
 Global Const $FEATHER_BUYER_BATCH_SIZE = 10
-Global Const $FEATHER_BUYER_BATCHES = 100
+Global Const $FEATHER_BUYER_BATCHES = 200
 
 
-;~ Main method: buy 1000 feathers and stash them
+;~ Main method: buy 2000 feathers and stash them
 Func FeatherBuyerFarm()
 	Info('Feather Buyer starting')
 	TravelToOutpost($ID_EYE_OF_THE_NORTH, $district_name)

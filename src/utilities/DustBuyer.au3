@@ -25,13 +25,13 @@
 Opt('MustDeclareVars', True)
 
 ; ==== Constants ====
-Global Const $DUST_BUYER_DURATION = 10 * 60 * 1000
-Global Const $DUST_BUYER_GOLD_WITHDRAW = 40000
+Global Const $DUST_BUYER_DURATION = 20 * 60 * 1000
+Global Const $DUST_BUYER_GOLD_WITHDRAW = 80000
 Global Const $DUST_BUYER_BATCH_SIZE = 10
-Global Const $DUST_BUYER_BATCHES = 100
+Global Const $DUST_BUYER_BATCHES = 200
 
 
-;~ Main method: buy 1000 glittering dust and stash them
+;~ Main method: buy 2000 glittering dust and stash them
 Func DustBuyerFarm()
 	Info('Glittering Dust Buyer starting')
 	TravelToOutpost($ID_EYE_OF_THE_NORTH, $district_name)

@@ -25,13 +25,13 @@
 Opt('MustDeclareVars', True)
 
 ; ==== Constants ====
-Global Const $BUY_ALL_DURATION = 20 * 60 * 1000
-Global Const $BUY_ALL_GOLD_WITHDRAW = 60000
+Global Const $BUY_ALL_DURATION = 40 * 60 * 1000
+Global Const $BUY_ALL_GOLD_WITHDRAW = 120000
 Global Const $BUY_ALL_BATCH_SIZE = 10
-Global Const $BUY_ALL_BATCHES = 100
+Global Const $BUY_ALL_BATCHES = 200
 
 
-;~ Main method: buy 1000 iron, 1000 bones, 1000 dust and stash them
+;~ Main method: buy 2000 iron, 2000 bones, 2000 dust and stash them
 Func BuyAllFarm()
 	Info('Buy All starting')
 	TravelToOutpost($ID_EYE_OF_THE_NORTH, $district_name)

@@ -25,13 +25,13 @@
 Opt('MustDeclareVars', True)
 
 ; ==== Constants ====
-Global Const $BONE_BUYER_DURATION = 10 * 60 * 1000
-Global Const $BONE_BUYER_GOLD_WITHDRAW = 20000
+Global Const $BONE_BUYER_DURATION = 20 * 60 * 1000
+Global Const $BONE_BUYER_GOLD_WITHDRAW = 40000
 Global Const $BONE_BUYER_BATCH_SIZE = 10
-Global Const $BONE_BUYER_BATCHES = 100
+Global Const $BONE_BUYER_BATCHES = 200
 
 
-;~ Main method: buy 1000 bones and stash them
+;~ Main method: buy 2000 bones and stash them
 Func BoneBuyerFarm()
 	Info('Bone Buyer starting')
 	TravelToOutpost($ID_EYE_OF_THE_NORTH, $district_name)
