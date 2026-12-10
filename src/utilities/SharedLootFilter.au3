@@ -60,13 +60,29 @@ EndFunc
 Func SharedLootCollectDungeonKey($x, $y, $context)
 	If SharedLootHasDungeonKey() Then Return True
 	Warn($context & ': no dungeon key in the bag yet, walking back over the kill spot')
-	For $attempt = 1 To 3
+	Local $deadlock = TimerInit()
+	While TimerDiff($deadlock) < 20000
+		If SharedLootCollectNearbyKey() Then Return True
 		MoveTo($x, $y)
 		PickUpItems()
-		RandomSleep(300)
-		If SharedLootHasDungeonKey() Then Return True
-	Next
+		RandomSleep(500)
+	WEnd
 	Error($context & ': dungeon key still missing after walking back, the run will stall at the door')
+	Return False
+EndFunc
+
+
+;~ The key drops a moment after the boss dies, so wait for it instead of trusting one sweep
+Func SharedLootCollectNearbyKey()
+	Local $agents = GetAgentArray($ID_AGENT_TYPE_ITEM)
+	For $agent In $agents
+		Local $item = GetItemByAgentID(DllStructGetData($agent, 'ID'))
+		If Not SharedLootIsKey($item) Then ContinueLoop
+		If DllStructGetData($item, 'ModelID') == $ID_LOCKPICK Then ContinueLoop
+		Info('Walking to the dungeon key at (' & Round(DllStructGetData($agent, 'X')) & ', ' & Round(DllStructGetData($agent, 'Y')) & ')')
+		PickUpItem($item)
+		Return SharedLootHasDungeonKey()
+	Next
 	Return False
 EndFunc
 
