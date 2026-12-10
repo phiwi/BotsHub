@@ -406,7 +406,7 @@ Func SharedLootShouldSellItem($item)
 			Return DllStructGetData($item, 'Value') > 0
 	EndSwitch
 	If IsBlueScroll($itemID) Then Return DllStructGetData($item, 'Value') > 0
-	If IsGoldScroll($itemID) Then Return $itemID <> $ID_UW_SCROLL And DllStructGetData($item, 'Value') > 0
+	If IsGoldScroll($itemID) Then Return $itemID <> $ID_UW_SCROLL And $itemID <> $ID_FOW_SCROLL And DllStructGetData($item, 'Value') > 0
 	If IsWeapon($item) Then Return Not SharedLootShouldKeepItem($item)
 	If SharedLootShouldKeepItem($item) Then Return False
 	Return DefaultShouldSellItem($item)
