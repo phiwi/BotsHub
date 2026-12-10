@@ -393,6 +393,8 @@ Func SharedLootShouldSellItem($item)
 
 	Local $itemID = DllStructGetData($item, 'ModelID')
 	If $itemID == $ID_BONE Or $itemID == $ID_IRON_INGOT Then Return False
+	;~ Stone Summit Emblems are worth no gold, so the default value guard would keep them forever
+	If $itemID == $ID_STONE_SUMMIT_EMBLEM Then Return True
 	If IsKey($itemID) And $itemID <> $ID_ZAISHEN_KEY Then Return DllStructGetData($item, 'Value') > 0
 	Switch $itemID
 		Case $ID_UNDEAD_BONE, $ID_KRAIT_SKIN, $ID_SENTIENT_VINE, $ID_SKELK_FANG, $ID_SKELK_CLAW, _
