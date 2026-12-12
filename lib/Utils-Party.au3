@@ -28,6 +28,8 @@ Global Const $PARTY_BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno
 Func CaptureCurrentTeamToSettings()
 	If IsTeamAutoSetup() Then Return
 	Local $heroCount = GetHeroCount()
+	; A solo run says nothing about the team, it must not wipe the stored one
+	If $heroCount == 0 Then Return
 	$run_options_cache['team.player_build'] = PartyBuildCode(0, PartyAttributeTable(0))
 	For $heroIndex = 1 To $ID_TEAM_SIZE_LARGE - 1
 		Local $heroName = ''
