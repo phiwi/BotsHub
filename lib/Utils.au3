@@ -3208,8 +3208,11 @@ Func LoadSkillTemplateIfNeeded($templateCode, $heroIndex = 0)
 EndFunc
 
 
-;~ Returns True if the hero (or player, heroIndex=0) already has all 8 skills matching the given template code.
-;~ Avoids redundant LoadSkillTemplate calls and saves significant setup time across all farms.
+;~ Returns True when the hero (or player, heroIndex=0) carries exactly the given template:
+;~ primary profession, every attribute the template lists and all 8 skill slots.
+;~ Attributes the template does not list are ignored because LoadAttributes parks the leftover
+;~ points in the primary attribute, and a secondary profession of 0 is not enforced either -
+;~ LoadAttributes replaces it with Monk for heroes.
 Func HeroHasTemplate($heroIndex, $templateCode)
 	Local $buildTemplateChars = StringSplit($templateCode, '')
 	_ArrayDelete($buildTemplateChars, 0)
@@ -3233,8 +3236,13 @@ Func HeroHasTemplate($heroIndex, $templateCode)
 	Else
 		If $primaryProfession <> GetHeroProfession($heroIndex) Then Return False
 	EndIf
-	; secondary profession (P bits) - skip
+	; secondary profession (P bits)
+	Local $secondaryProfession = Bin64ToDec(StringLeft($buildTemplate, $professionBits))
 	$buildTemplate = StringTrimLeft($buildTemplate, $professionBits)
+	If $secondaryProfession > 0 Then
+		Local $actualSecondaryProfession = ($heroIndex == 0) ? DllStructGetData(GetMyAgent(), 'Secondary') : GetHeroProfession($heroIndex, True)
+		If $secondaryProfession <> $actualSecondaryProfession Then Return False
+	EndIf
 
 	; attribute count (4 bits)
 	Local $attributeCount = Bin64ToDec(StringLeft($buildTemplate, 4))
@@ -3242,8 +3250,21 @@ Func HeroHasTemplate($heroIndex, $templateCode)
 	; attribute bit length (4 bits) => A
 	Local $attributeBits = Bin64ToDec(StringLeft($buildTemplate, 4)) + 4
 	$buildTemplate = StringTrimLeft($buildTemplate, 4)
-	; skip attributes: each is A bits (ID) + 4 bits (level)
-	$buildTemplate = StringTrimLeft($buildTemplate, ($attributeBits + 4) * $attributeCount)
+	; attributes: each is A bits (ID) + 4 bits (level). The primary attribute only has to be
+	; reached, LoadAttributes parks the leftover points there after loading the template.
+	Local $primaryAttribute = GetProfPrimaryAttribute($primaryProfession)
+	For $i = 1 To $attributeCount
+		Local $attributeID = Bin64ToDec(StringLeft($buildTemplate, $attributeBits))
+		$buildTemplate = StringTrimLeft($buildTemplate, $attributeBits)
+		Local $expectedLevel = Bin64ToDec(StringLeft($buildTemplate, 4))
+		$buildTemplate = StringTrimLeft($buildTemplate, 4)
+		Local $actualLevel = GetAttributeByID($attributeID, False, $heroIndex)
+		If $attributeID == $primaryAttribute Then
+			If $actualLevel < $expectedLevel Then Return False
+		Else
+			If $actualLevel <> $expectedLevel Then Return False
+		EndIf
+	Next
 
 	; skill bit length (4 bits) => S
 	Local $skillsBits = Bin64ToDec(StringLeft($buildTemplate, 4)) + 8
@@ -3261,7 +3282,7 @@ Func HeroHasTemplate($heroIndex, $templateCode)
 		Else
 			$actualSkillID = GetSkillbarSkillID($slot, $heroIndex)
 		EndIf
-		If $actualSkillID <> $expectedSkillID And $expectedSkillID > 0 Then Return False
+		If $actualSkillID <> $expectedSkillID Then Return False
 	Next
 	Return True
 EndFunc
