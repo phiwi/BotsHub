@@ -123,14 +123,30 @@ Func SetupFoWToCFarm()
 	Info('Setting up farm')
 	If TravelToFoWOutpost($district_name) == $FAIL Then Return $FAIL
 	SwitchMode($ID_NORMAL_MODE)
-	If FoWToCEnsureSoloParty() == $FAIL Then Return $FAIL
-	If AddHeroByProfession($ID_MONK, $ID_OGDEN) == $FAIL Then Return $FAIL
-	If AddHeroByProfession($ID_PARAGON, $ID_GENERAL_MORGAHN) == $FAIL Then Return $FAIL
+	If FoWToCTeamIsReady() Then
+		Info('FoW ToC team: Ogden and Morgahn already in place, keeping the party')
+	Else
+		If FoWToCEnsureSoloParty() == $FAIL Then Return $FAIL
+		If AddRequiredHero($ID_OGDEN) == $FAIL Then Return $FAIL
+		If AddRequiredHero($ID_GENERAL_MORGAHN) == $FAIL Then Return $FAIL
+		If Not FoWToCTeamIsReady() Then
+			Warn('FoW ToC team: expected Ogden in slot 1 and Morgahn in slot 2, found ' & GetHeroCount() & ' heroes')
+			Return $FAIL
+		EndIf
+	EndIf
 	If SetupPlayerFoWToCFarm() == $FAIL Then Return $FAIL
 	If SetupTeamFoWToCFarm() == $FAIL Then Return $FAIL
 	$fow_toc_farm_setup = True
 	Info('Preparations complete')
 	Return $SUCCESS
+EndFunc
+
+
+;~ True when the party already holds exactly Ogden and Morgahn in slots 1 and 2, the indices
+;~ the buff casts and the skill disable below rely on
+Func FoWToCTeamIsReady()
+	If GetHeroCount() <> 2 Then Return False
+	Return GetHeroNumberByHeroID($ID_OGDEN) == 1 And GetHeroNumberByHeroID($ID_GENERAL_MORGAHN) == 2
 EndFunc
 
 
@@ -153,12 +169,15 @@ EndFunc
 
 Func SetupPlayerFowToCFarm()
 	Info('Setting up player build skill bar')
-	If DllStructGetData(GetMyAgent(), 'Primary') == $ID_RANGER Then
-		LoadSkillTemplate($RA_FOW_TOC_FARMER_SKILLBAR)
-		RandomSleep(250)
-	Else
+	If DllStructGetData(GetMyAgent(), 'Primary') <> $ID_RANGER Then
 		Warn('You need to run this farm bot as Ranger')
 		Return $FAIL
+	EndIf
+	If HeroHasTemplate(0, $RA_FOW_TOC_FARMER_SKILLBAR) Then
+		Info('FoW ToC player: template already loaded, skipping')
+	Else
+		LoadSkillTemplate($RA_FOW_TOC_FARMER_SKILLBAR)
+		RandomSleep(250)
 	EndIf
 	Return $SUCCESS
 EndFunc
@@ -166,11 +185,26 @@ EndFunc
 
 Func SetupTeamFoWToCFarm()
 	Info('Setting up team build skill bars')
-	LoadSkillTemplate($FOW_TOC_M_HERO_SKILLBAR, 1)
-	LoadSkillTemplate($FOW_TOC_P_HERO_SKILLBAR, 2)
-	RandomSleep(250)
-	DisableAllHeroSkills(1)
-	DisableAllHeroSkills(2)
+	Local $monkIndex = GetHeroNumberByHeroID($ID_OGDEN)
+	Local $paragonIndex = GetHeroNumberByHeroID($ID_GENERAL_MORGAHN)
+	If $monkIndex == Null Or $paragonIndex == Null Then
+		Warn('FoW ToC team: Ogden or Morgahn missing, cannot load the team builds')
+		Return $FAIL
+	EndIf
+	If HeroHasTemplate($monkIndex, $FOW_TOC_M_HERO_SKILLBAR) Then
+		Info('FoW ToC Ogden: template already loaded, skipping')
+	Else
+		LoadSkillTemplate($FOW_TOC_M_HERO_SKILLBAR, $monkIndex)
+		RandomSleep(250)
+	EndIf
+	If HeroHasTemplate($paragonIndex, $FOW_TOC_P_HERO_SKILLBAR) Then
+		Info('FoW ToC Morgahn: template already loaded, skipping')
+	Else
+		LoadSkillTemplate($FOW_TOC_P_HERO_SKILLBAR, $paragonIndex)
+		RandomSleep(250)
+	EndIf
+	DisableAllHeroSkills($monkIndex)
+	DisableAllHeroSkills($paragonIndex)
 	Return $SUCCESS
 EndFunc
 
