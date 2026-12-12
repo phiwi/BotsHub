@@ -232,6 +232,21 @@ Func SoOCelerityLastFloorNoBuildsFarm()
 EndFunc
 
 
+;~ Main method to farm SoO with the fixed builds, Legionnaire on every floor and Essence only on the last floor
+Func SoOCelerityLastFloorFarm()
+	$soo_celerity_only = True
+	$soo_armor_on_floor3 = False
+	$soo_legionnaire_crystal_mode = True
+	$soo_celerity_last_floor_only = True
+	Local $result = SoOFarm()
+	$soo_celerity_only = False
+	$soo_armor_on_floor3 = False
+	$soo_legionnaire_crystal_mode = False
+	$soo_celerity_last_floor_only = False
+	Return $result
+EndFunc
+
+
 ;~ Main method to farm SoO without build loading and without any conset
 Func SoONoBuildsFarm()
 	$soo_no_builds_mode = True
