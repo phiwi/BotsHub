@@ -1879,24 +1879,38 @@ Func EnableHeroSkillSlot($heroIndex, $skillSlot)
 EndFunc
 
 
+;~ True when the hero is in the party. The party list can lag behind AddHero, so never
+;~ judge an add by the hero count - it drops late heroes into the fallback path.
+Func HeroIsInParty($heroID)
+	Return GetHeroNumberByHeroID($heroID) <> Null
+EndFunc
+
+
+Func WaitForHeroInParty($heroID, $timeout = 3000)
+	Local $timer = TimerInit()
+	While TimerDiff($timer) < $timeout
+		If HeroIsInParty($heroID) Then Return True
+		RandomSleep(150)
+	WEnd
+	Return False
+EndFunc
+
+
 ;~ Try to add any available hero of the given profession to the party.
 ;~ If $preferredHeroID is specified, tries that hero first before falling back to others.
 ;~ Iterates all known heroes of that profession and attempts AddHero until one succeeds.
-;~ Returns the hero's party index (1-based) on success, or 0 if no hero of that profession could be added.
 Func AddHeroByProfession($professionID, $preferredHeroID = 0)
 	If $preferredHeroID > 0 Then
-		Local $previousCount = GetHeroCount()
+		If HeroIsInParty($preferredHeroID) Then Return $SUCCESS
 		AddHero($preferredHeroID)
-		Sleep(500)
-		If GetHeroCount() > $previousCount Then Return $SUCCESS
+		If WaitForHeroInParty($preferredHeroID) Then Return $SUCCESS
 	EndIf
 	For $heroID In MapKeys($HERO_PROFESSIONS)
 		If $HERO_PROFESSIONS[$heroID] <> $professionID Then ContinueLoop
 		If $heroID == $preferredHeroID Then ContinueLoop
-		Local $previousCount = GetHeroCount()
+		If HeroIsInParty($heroID) Then Return $SUCCESS
 		AddHero($heroID)
-		Sleep(500)
-		If GetHeroCount() > $previousCount Then Return $SUCCESS
+		If WaitForHeroInParty($heroID) Then Return $SUCCESS
 	Next
 	Error('Could not add any hero with profession ID ' & $professionID)
 	Return $FAIL
@@ -1904,12 +1918,10 @@ EndFunc
 
 
 ;~ Try to add a specific hero to the party. No fallback to other heroes.
-;~ Returns the hero's party index (1-based) on success, or 0 if the hero could not be added.
 Func AddRequiredHero($heroID)
-	Local $previousCount = GetHeroCount()
+	If HeroIsInParty($heroID) Then Return $SUCCESS
 	AddHero($heroID)
-	Sleep(500)
-	If GetHeroCount() > $previousCount Then Return $SUCCESS
+	If WaitForHeroInParty($heroID) Then Return $SUCCESS
 	Error('Could not add required hero with ID ' & $heroID)
 	Return $FAIL
 EndFunc
