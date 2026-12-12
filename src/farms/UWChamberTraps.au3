@@ -64,8 +64,7 @@ Global Const $UWCT_FLAME_TRAP_ENERGY  = 4
 Global Const $UWCT_AATXE_MODEL_ID         = 2389
 Global Const $UWCT_VENGEFUL_AATXE_MODEL_ID = $ID_VENGEFUL_AATXE
 Global Const $UWCT_DYING_NIGHTMARE_MODEL_ID = 2318
-Global Const $UWCT_SPOT2_AGGRO_X = -665
-Global Const $UWCT_SPOT2_AGGRO_Y = 6472
+Global Const $UWCT_AGGRO_STEP = 200
 
 Global $uw_ct_farm_setup = False
 #EndRegion Configuration
@@ -170,10 +169,11 @@ Func UWChamberTrapsLoop()
     UWCTCastSpot1BTraps()
     If Not IsPlayerAlive() Then Return $FAIL
 
+    UWCTCastLastTraps()
     Info('UW CT: aggro run - walking into Aatxe aggro range')
     MoveTo(951, 7859)
     If Not IsPlayerAlive() Then Return $FAIL
-    UWCTStepIntoAggroRange()
+    UWCTStepIntoAggroRange('spot 1')
     If Not IsPlayerAlive() Then Return $FAIL
     Info('UW CT: running back to trap area with Aatxe following')
     MoveTo(1383, 7585)
@@ -209,12 +209,13 @@ Func UWChamberTrapsLoop()
     UWCTCastSpot1BTraps()
     If Not IsPlayerAlive() Then Return $FAIL
 
+    UWCTCastLastTraps()
     Info('UW CT: aggro run - walking into Aatxe aggro range')
     UWCTLogPosition('spot2_pre_aggro')
     MoveTo(-260, 6380)
     If Not IsPlayerAlive() Then Return $FAIL
     UWCTLogPosition('spot2_stairs')
-    UWCTStepIntoAggroRangeSpot2()
+    UWCTStepIntoAggroRange('spot 2')
     If Not IsPlayerAlive() Then Return $FAIL
     UWCTLogPosition('spot2_aggro_done')
     ; Whirling Defense before the run back: the Aatxe swarm her at the stairs choke
@@ -411,6 +412,19 @@ Func UWCTCastExtraTraps()
 EndFunc
 
 
+; One last Barbed and Flame Trap on the kill spot, cast right before the aggro run
+Func UWCTCastLastTraps()
+    Local $cast = 0
+    If UseSkillEx($UWCT_BARBED_TRAP) Then $cast += 1
+    If UseSkillEx($UWCT_FLAME_TRAP) Then $cast += 1
+    If $cast == 2 Then
+        Info('UW CT: last Barbed and Flame Trap placed before the aggro run')
+    Else
+        Warn('UW CT: only ' & $cast & ' of 2 last traps placed (recharge or energy)')
+    EndIf
+EndFunc
+
+
 ; Use Ether Signet when energy is below 5 (safely within the skill's <6 threshold).
 Func UWCTEtherSignetCheck()
     If GetEnergy() < 5 And IsRecharged($UWCT_ETHER_SIGNET) Then
@@ -493,56 +507,35 @@ Func UWCTIsAatxe($agent)
 EndFunc
 
 
-; The pull has to touch the group, not just one straggler, so walk to the centre of the
-; Aatxe cluster instead of a point projected past the nearest foe.
-Func UWCTStepIntoAggroRange()
-    Local $deadlock = TimerInit()
-    While TimerDiff($deadlock) < 15000
+; Approach to the aggro border of the nearest Aatxe the same way SoO does, then one extra step
+; into it and turn around - anything deeper costs the head start the Ranger needs to the traps.
+Func UWCTStepIntoAggroRange($label = '')
+    Local $nearest = GetNearestAgentToAgent(GetMyAgent(), $ID_AGENT_TYPE_NPC, $RANGE_COMPASS, UWCTIsAatxe)
+    If DllStructGetData($nearest, 'ID') == 0 Then
+        Warn('UW CT: ' & $label & ' - no Aatxe found to step into aggro range')
+        Return
+    EndIf
+
+    If GetDistance(GetMyAgent(), $nearest) > $MOB_AGGRO_RANGE Then
+        GetAlmostInRangeOfAgent($nearest, $MOB_AGGRO_RANGE)
         If Not IsPlayerAlive() Then Return
-        Local $me = GetMyAgent()
-        Local $nearest = GetNearestAgentToAgent($me, $ID_AGENT_TYPE_NPC, $RANGE_COMPASS, UWCTIsAatxe)
-        If DllStructGetData($nearest, 'ID') == 0 Then
-            Warn('UW CT: no Aatxe found to step into aggro range')
-            Return
-        EndIf
+    EndIf
 
-        Local $nearestX = DllStructGetData($nearest, 'X')
-        Local $nearestY = DllStructGetData($nearest, 'Y')
-        Local $sumX = 0, $sumY = 0, $members = 0
-        For $agent In GetAgentArray($ID_AGENT_TYPE_NPC)
-            If Not UWCTIsAatxe($agent) Then ContinueLoop
-            If GetDistanceToPoint($agent, $nearestX, $nearestY) > $RANGE_EARSHOT Then ContinueLoop
-            $sumX += DllStructGetData($agent, 'X')
-            $sumY += DllStructGetData($agent, 'Y')
-            $members += 1
-        Next
-
-        Local $centreX = $sumX / $members
-        Local $centreY = $sumY / $members
-        If GetDistanceToPoint($me, $centreX, $centreY) < $RANGE_NEARBY Then
-            Info('UW CT: ' & $members & ' Aatxes in the cluster, ' & CountFoesInRangeOfAgent($me, $MOB_AGGRO_RANGE, UWCTIsAatxe) & ' within aggro range')
-            Return
-        EndIf
-        MoveTo($centreX, $centreY, $RANGE_ADJACENT)
-    WEnd
-    Warn('UW CT: could not reach the Aatxe group within 15 s')
-EndFunc
-
-
-Func UWCTStepIntoAggroRangeSpot2()
-    Local $t = TimerInit()
-    While TimerDiff($t) < 12000
-        If Not IsPlayerAlive() Then Return
-        If CountFoesInRangeOfAgent(GetMyAgent(), $RANGE_AREA) > 1 Then ExitLoop
-        Move($UWCT_SPOT2_AGGRO_X, $UWCT_SPOT2_AGGRO_Y)
-        RandomSleep(200)
-    WEnd
+    Local $me = GetMyAgent()
+    Local $myX = DllStructGetData($me, 'X')
+    Local $myY = DllStructGetData($me, 'Y')
+    Local $targetX = DllStructGetData($nearest, 'X')
+    Local $targetY = DllStructGetData($nearest, 'Y')
+    Local $distance = GetDistance($me, $nearest)
+    If $distance < 1 Then Return
+    Local $stepLength = $distance < $UWCT_AGGRO_STEP ? $distance : $UWCT_AGGRO_STEP
+    MoveTo($myX + ($targetX - $myX) * $stepLength / $distance, $myY + ($targetY - $myY) * $stepLength / $distance)
     CancelAction()
+
+    Info('UW CT: ' & $label & ' - ' & CountFoesInRangeOfAgent($me, $MOB_AGGRO_RANGE, UWCTIsAatxe) & ' Aatxe(s) in aggro range, turning back')
 EndFunc
 
 
-; Log the player's current position, used to see where the Ranger gets stuck during
-; the aggro run (e.g. against the stairs at Spot 2).
 Func UWCTLogPosition($label)
     Local $me = GetMyAgent()
     Info('UW CT [' & $label & '] pos=' & Round(DllStructGetData($me, 'X')) & '/' & Round(DllStructGetData($me, 'Y')))
